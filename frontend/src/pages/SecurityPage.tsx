@@ -8,9 +8,13 @@ import { api } from '../api/client.ts'
 import { getErrorMessage } from '../utils/errors.ts'
 import type { DataResponse } from '../types/report.ts'
 import type { BackupCodesResponse, TwoFASetup, TwoFAStatus } from '../types/twoFactor.ts'
+import { useDevice } from '../context/DeviceContext'
+import SecurityMobile from './mobile/SecurityMobile'
 
 export default function SecurityPage() {
   const { t } = useTranslation('security')
+  const { isMobile } = useDevice()
+  if (isMobile) return <SecurityMobile />
   const [status, setStatus] = useState<TwoFAStatus | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
