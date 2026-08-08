@@ -321,10 +321,18 @@ def get_code_sandbox_config(
     cfg = get_sandbox_config("code_sandbox", tenant_id, db)
     # 兼容 max_output_chars / max_output_length 两种键名
     max_out = cfg.get("max_output_length", cfg.get("max_output_chars"))
-    # 执行模式: 优先级 DB 配置 > 环境变量 SANDBOX_MODE > 默认 lightweight
+    # 执行模式: 优先级 DB 配置 > 环境变量 SANDBOX_MODE > 系统设置 sandbox_mode > 默认
     env_mode = os.environ.get("SANDBOX_MODE", "").strip()
     cfg_mode = str(cfg.get("mode") or "").strip()
-    mode = cfg_mode or env_mode or DEFAULT_SANDBOX_MODE
+    settings_mode = ""
+    if not cfg_mode and not env_mode and db is not None:
+        try:
+            from finpilot.services.settings_reader import get_setting
+
+            settings_mode = str(get_setting(db, "sandbox_mode", "", tenant_id) or "").strip()
+        except Exception:  # noqa: BLE001
+            settings_mode = ""
+    mode = cfg_mode or env_mode or settings_mode or DEFAULT_SANDBOX_MODE
     if mode not in ("lightweight", "docker"):
         mode = DEFAULT_SANDBOX_MODE
     return CodeSandboxConfig(

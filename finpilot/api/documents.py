@@ -200,6 +200,14 @@ async def upload_document(
     pages_count = 0
     tables_count = 0
 
+    # 上传大小上限：按系统设置 max_file_upload_mb（默认 50MB），
+    # 管理后台调整后无需改代码即可生效
+    tenant_id = tenant_of(current_user)
+    from finpilot.services.settings_reader import get_setting
+
+    max_upload_mb = int(get_setting(db, "max_file_upload_mb", 50, tenant_id) or 50)
+    max_file_size = max_upload_mb * 1024 * 1024
+
     # 保存到上传目录，用 uuid 避免重名
     ext = os.path.splitext(file.filename or "")[1]
     saved_name = f"{uuid.uuid4().hex}{ext}"
@@ -214,17 +222,16 @@ async def upload_document(
                 if not chunk:
                     break
                 size += len(chunk)
-                if size > MAX_FILE_SIZE:
+                if size > max_file_size:
                     raise HTTPException(
                         status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                        detail="文件超过 50MB 限制",
+                        detail=f"文件超过 {max_upload_mb}MB 限制",
                     )
                 f.write(chunk)
     except HTTPException:
         saved_path.unlink(missing_ok=True)
         raise
 
-    tenant_id = tenant_of(current_user)
     # 创建文档记录（状态 pending）
     doc = crud.create_document(
         db,

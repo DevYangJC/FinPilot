@@ -66,7 +66,7 @@ def _fallback_from_env() -> Optional[LLMConfig]:
             provider_type="openai",
             base_url=os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1",
             api_key=openai_key,
-            model_name=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            model_name=os.getenv("OPENAI_MODEL", "DeepSeek-V4-Pro"),
             tier="medium",
         )
     # Anthropic 回退

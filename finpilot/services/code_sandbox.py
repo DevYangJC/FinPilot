@@ -174,13 +174,10 @@ class CodeSandbox:
         self.cpu_limit: int = cfg.cpu_limit
         self.max_output_length: int = cfg.max_output_length
         self.network_disabled: bool = cfg.network_disabled
-        # 执行模式: DB 配置 > 环境变量 SANDBOX_MODE > 默认 lightweight
-        # （cfg.mode 已在 loader 内部处理过 fallback，这里只兜底环境变量覆盖）
-        env_mode = os.environ.get("SANDBOX_MODE", "").strip()
-        if env_mode in ("lightweight", "docker"):
-            self.mode = env_mode
-        else:
-            self.mode = cfg.mode
+        # 执行模式优先级已在 loader（get_code_sandbox_config）统一：
+        # DB 配置 > 环境变量 SANDBOX_MODE > 默认 lightweight，此处直接用合并结果，
+        # 避免环境变量在 cfg 之上二次覆盖（此前与 loader 优先级矛盾）
+        self.mode = cfg.mode
         self.docker_image: str = cfg.docker_image
 
     # -----------------------------------------------------------------------

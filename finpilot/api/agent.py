@@ -105,6 +105,23 @@ def list_capabilities(
     except Exception:  # noqa: BLE001
         web_status = "inactive"
 
+    # Python 沙盒：运行时内置工具集无 python 执行器，仅在管理员注册了
+    # 激活的 python 类型自定义工具后才如实标注 active
+    python_status = "inactive"
+    try:
+        from finpilot.database.models import Tool
+
+        has_python_tool = (
+            db.query(Tool)
+            .filter(Tool.tenant_id == tenant_id, Tool.is_active.is_(True))
+            .filter(Tool.name.ilike("%python%"))
+            .first()
+        )
+        if has_python_tool:
+            python_status = "active"
+    except Exception:  # noqa: BLE001
+        python_status = "inactive"
+
     capabilities = [
         {"id": "file", "name": "文件操作", "type": "builtin", "status": "active",
          "description": "上传、解析、查询 PDF/Excel/CSV/DOCX 文件"},
@@ -112,8 +129,8 @@ def list_capabilities(
          "description": "搜索引擎查询与网页内容抓取（需管理员配置搜索引擎）"},
         {"id": "sql", "name": "SQL 查询", "type": "builtin", "status": "active",
          "description": "对上传的结构化数据执行 SQL 查询"},
-        {"id": "python", "name": "Python 沙盒", "type": "builtin", "status": "active",
-         "description": "在隔离沙盒中执行 Python 代码进行数据分析"},
+        {"id": "python", "name": "Python 沙盒", "type": "builtin", "status": python_status,
+         "description": "在隔离沙盒中执行 Python 代码（需在工具管理中启用 python 工具）"},
         {"id": "charts", "name": "图表生成", "type": "builtin", "status": "active",
          "description": "从查询结果自动生成可视化图表"},
     ]
@@ -235,6 +252,9 @@ class ChatStreamRequest(BaseModel):
     use_web: bool = False
     files: list[dict[str, Any]] = []
     model: Optional[str] = None
+    # 管理员可显式指定 AgentConfig（system_prompt / model_id 覆盖），
+    # 未传则回退会话绑定的配置；不传且未绑定 → 默认 ReAct 行为
+    agent_config_id: Optional[int] = None
 
 
 def _extract_uploaded_context(files: list[dict[str, Any]], tenant_id: str) -> str:
@@ -412,8 +432,22 @@ def chat(
     # 把上传文件解析后注入问题上下文（best-effort，失败则用原问题）
     effective_question = _inject_file_context(req.question, getattr(req, "files", []) or [], tenant_id)
 
-    # 从会话加载绑定的 AgentConfig（若有），让管理员后台配置真正接入运行时
-    agent_config = _load_agent_config(db, conversation_id, user_id=current_user["user_id"])
+    # 从会话加载绑定的 AgentConfig（若有），让管理员后台配置真正接入运行时；
+    # 请求显式指定 agent_config_id 时优先（并绑定到会话）
+    agent_config = None
+    if getattr(req, "agent_config_id", None):
+        from finpilot.database.models import AgentConfig as _AgentConfig
+
+        _cfg = db.get(_AgentConfig, req.agent_config_id)
+        if _cfg is not None and getattr(_cfg, "is_active", True):
+            agent_config = _cfg
+            if conversation_id:
+                _conv = db.get(Conversation, int(conversation_id))
+                if _conv is not None and _conv.user_id == current_user["user_id"]:
+                    _conv.agent_config_id = req.agent_config_id
+                    db.commit()
+    if agent_config is None:
+        agent_config = _load_agent_config(db, conversation_id, user_id=current_user["user_id"])
 
     # 运行智能体（内部按 thread_id 持久化 ReAct 状态）
     started_at = time.time()
@@ -537,9 +571,29 @@ def chat_stream(
     # 把上传文件解析后注入问题上下文（best-effort，失败则用原问题）
     effective_question = _inject_file_context(req.question, req.files or [], tenant_id)
 
-    # 从会话加载绑定的 AgentConfig（与 /chat 一致），让管理员后台配置
-    # （system_prompt / model_id）在流式端点也生效，此前 stream 端点完全忽略
-    agent_config = _load_agent_config(db, conversation_id, user_id=current_user["user_id"])
+    # 加载 AgentConfig（system_prompt / model_id 覆盖）：优先请求显式指定，
+    # 否则回退会话绑定的配置；两者皆无 → 默认 ReAct 行为
+    agent_config = None
+    if req.agent_config_id:
+        from finpilot.database.models import AgentConfig as _AgentConfig
+
+        _cfg = db.get(_AgentConfig, req.agent_config_id)
+        if _cfg is not None and getattr(_cfg, "is_active", True):
+            agent_config = _cfg
+            # 绑定到会话，后续轮次无需重复传参
+            if conversation_id:
+                _conv = db.get(Conversation, int(conversation_id))
+                if _conv is not None and _conv.user_id == current_user["user_id"]:
+                    _conv.agent_config_id = req.agent_config_id
+                    db.commit()
+    if agent_config is None:
+        agent_config = _load_agent_config(db, conversation_id, user_id=current_user["user_id"])
+
+    # 历史条数上限：按系统设置（默认 20），超出的旧消息丢弃
+    from finpilot.services.settings_reader import get_setting
+
+    max_history = int(get_setting(db, "max_conversation_history", 20, tenant_id) or 20)
+    history = (req.history or [])[-max_history:]
 
     def event_generator():
         started_at = time.time()
@@ -558,9 +612,9 @@ def chat_stream(
             #     误以为「网络错误 / 响应错误」；改成流式后，每个 ReAct 步骤都会即时推送）
             # 意图分类必须基于用户原始问题，否则注入的「# 上传文档上下文」会被
             # 关键词规则误判为 parse_document，进而触发从磁盘读不存在的文件。
-            intent_result = classify_intent(req.question, history=req.history or [], db=db)
+            intent_result = classify_intent(req.question, history=history, db=db)
             intent = intent_result.get("intent", "unknown")
-            parameters = extract_parameters(req.question, intent, history=req.history or [], db=db)
+            parameters = extract_parameters(req.question, intent, history=history, db=db)
 
             initial_state: dict[str, Any] = {
                 "question": effective_question,
@@ -570,7 +624,7 @@ def chat_stream(
                 "answer": "",
                 "error": "",
                 "conversation_id": conversation_id or "",
-                "messages": req.history or [],
+                "messages": history,
                 "retry_count": 0,
                 "react_steps": [],
                 "react_thought": "",
@@ -582,8 +636,10 @@ def chat_stream(
                 # - use_web=True → react_agent_node 暴露 web_search/fetch_url 工具
                 #   （False 时隐藏，避免无搜索配置时 LLM 误调产生噪声）
                 # - deep_think=True → react_agent_node 提升模型档位到 high
+                # - model=模型名 → react_agent_node 优先按名解析激活的 LlmModel
                 "use_web": bool(req.use_web),
                 "deep_think": bool(req.deep_think),
+                "model": req.model,
                 "enabled_tools": [],
             }
 

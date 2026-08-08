@@ -147,6 +147,71 @@ def create_report(
     return _ok(_report_to_dict(report), "报告已创建，正在生成")
 
 
+# ---------------------------------------------------------------------------
+# Phase 4 — Reconciliation & PDF Export
+# ---------------------------------------------------------------------------
+
+
+@router.get("/reconciliation")
+async def run_reconciliation(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db_session),
+    _perm: dict = Depends(require_permission(Permission.VIEW_FINANCIALS)),
+) -> dict[str, Any]:
+    """执行全部审计检查：净收入勾稽、现金验证、试算平衡、复式记账。"""
+    tenant_id = tenant_of(current_user)
+    from datetime import datetime as dt
+    period_end = dt.utcnow()
+    result = await run_full_audit(db, tenant_id, period_end)
+    return _ok(result)
+
+
+@router.get("/pdf")
+def export_pdf_report(
+    report_type: str = Query(default="balance_sheet", pattern="^(balance_sheet|income_statement|cash_flow)$"),
+    year: int | None = Query(default=None),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db_session),
+    _perm: dict = Depends(require_permission(Permission.VIEW_FINANCIALS)),
+) -> FileResponse:
+    """导出三表 PDF（balance_sheet / income_statement / cash_flow）。"""
+    import os
+    import tempfile
+
+    tenant_id = tenant_of(current_user)
+    # 三个报表模型均有 tenant_id / period_end 列，动态选择其一
+    model_cls = cast(
+        type[BalanceSheet] | type[IncomeStatement] | type[CashFlowStatement],
+        {
+            "balance_sheet": BalanceSheet,
+            "income_statement": IncomeStatement,
+            "cash_flow": CashFlowStatement,
+        }[report_type],
+    )
+    fn_map = {
+        "balance_sheet": export_balance_sheet,
+        "income_statement": export_income_statement,
+        "cash_flow": export_cash_flow,
+    }
+
+    q = db.query(model_cls).filter(model_cls.tenant_id == tenant_id)
+    if year:
+        from sqlalchemy import extract
+        q = q.filter(extract("year", model_cls.period_end) == year)
+    stmt = q.order_by(model_cls.period_end.desc()).first()
+
+    if not stmt:
+        raise HTTPException(status_code=404, detail=f"{report_type} 无数据")
+
+    # mkstemp 避免 mktemp 的竞态（攻击者可预测路径预创建符号链接）
+    fd, output_path = tempfile.mkstemp(suffix=".pdf")
+    os.close(fd)
+    fn_map[report_type](stmt, output_path)
+    return FileResponse(output_path, media_type="application/pdf", filename=f"{report_type}_{year or 'latest'}.pdf")
+
+
+
+
 @router.get("/{report_id}")
 def get_report(
     report_id: str,
@@ -190,22 +255,92 @@ def export_report(
     if not report:
         raise HTTPException(status_code=404, detail="研报不存在")
 
-    # 简化导出：把 content 序列化为 markdown data URI
+    # 按 format 真实生成对应格式的下载内容（data URI）：
+    # markdown / json 直接序列化，xlsx / pdf 用 openpyxl / reportlab 生成
+    import base64
+    import io
     import urllib.parse
 
     content = report.content or {}
-    md_lines = [f"# {report.title}", ""]
-    if report.summary:
-        md_lines.append(f"**摘要**: {report.summary}")
-        md_lines.append("")
-    for section in content.get("sections", []):
-        md_lines.append(f"## {section.get('name', '')}")
-        md_lines.append(f"值: {section.get('value', 'N/A')}")
-        md_lines.append("")
+    fmt = (format or "markdown").lower()
 
-    md_text = "\n".join(md_lines)
-    encoded = urllib.parse.quote(md_text)
-    content_url = f"data:text/markdown;charset=utf-8,{encoded}"
+    def _sections_rows() -> list[tuple[str, str]]:
+        rows: list[tuple[str, str]] = []
+        for section in content.get("sections", []):
+            rows.append((str(section.get("name", "")), str(section.get("value", "N/A"))))
+        return rows
+
+    if fmt == "json":
+        import json as _json
+
+        payload = {
+            "title": report.title,
+            "summary": report.summary,
+            "content": content,
+        }
+        encoded = urllib.parse.quote(_json.dumps(payload, ensure_ascii=False, indent=2))
+        content_url = f"data:application/json;charset=utf-8,{encoded}"
+
+    elif fmt == "xlsx":
+        from openpyxl import Workbook
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "研报"
+        ws.append(["字段", "内容"])
+        ws.append(["标题", report.title])
+        if report.summary:
+            ws.append(["摘要", report.summary])
+        ws.append([])
+        ws.append(["章节", "值"])
+        for name, value in _sections_rows():
+            ws.append([name, value])
+        buf = io.BytesIO()
+        wb.save(buf)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        content_url = (
+            "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64," + b64
+        )
+
+    elif fmt == "pdf":
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.lib.units import mm
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+        buf = io.BytesIO()
+        doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=20*mm, rightMargin=20*mm, topMargin=15*mm)
+        styles = getSampleStyleSheet()
+        story = [Paragraph(report.title, styles["Title"])]
+        if report.summary:
+            story.append(Paragraph(f"<b>摘要</b>: {report.summary}", styles["Normal"]))
+        story.append(Spacer(1, 6 * mm))
+        rows = [["章节", "值"]] + list(_sections_rows())
+        table = Table(rows, colWidths=[80 * mm, 80 * mm])
+        table.setStyle(TableStyle([
+            ("GRID", (0, 0), (-1, -1), 0.5, "#999999"),
+            ("BACKGROUND", (0, 0), (-1, 0), "#1a237e"),
+            ("TEXTCOLOR", (0, 0), (-1, 0), "#ffffff"),
+        ]))
+        story.append(table)
+        doc.build(story)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        content_url = f"data:application/pdf;base64,{b64}"
+
+    else:
+        # markdown（默认）
+        md_lines = [f"# {report.title}", ""]
+        if report.summary:
+            md_lines.append(f"**摘要**: {report.summary}")
+            md_lines.append("")
+        for section in content.get("sections", []):
+            md_lines.append(f"## {section.get('name', '')}")
+            md_lines.append(f"值: {section.get('value', 'N/A')}")
+            md_lines.append("")
+
+        md_text = "\n".join(md_lines)
+        encoded = urllib.parse.quote(md_text)
+        content_url = f"data:text/markdown;charset=utf-8,{encoded}"
 
     report.content_url = content_url
     db.commit()
@@ -370,69 +505,6 @@ def _generate_report_content(report_id: int, tenant_id: str) -> None:
                 pass
     finally:
         db.close()
-
-
-# ---------------------------------------------------------------------------
-# Phase 4 — Reconciliation & PDF Export
-# ---------------------------------------------------------------------------
-
-
-@router.get("/reconciliation")
-async def run_reconciliation(
-    current_user: dict = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
-    _perm: dict = Depends(require_permission(Permission.VIEW_FINANCIALS)),
-) -> dict[str, Any]:
-    """执行全部审计检查：净收入勾稽、现金验证、试算平衡、复式记账。"""
-    tenant_id = tenant_of(current_user)
-    from datetime import datetime as dt
-    period_end = dt.utcnow()
-    result = await run_full_audit(db, tenant_id, period_end)
-    return _ok(result)
-
-
-@router.get("/pdf")
-def export_pdf_report(
-    report_type: str = Query(default="balance_sheet", pattern="^(balance_sheet|income_statement|cash_flow)$"),
-    year: int | None = Query(default=None),
-    current_user: dict = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
-    _perm: dict = Depends(require_permission(Permission.VIEW_FINANCIALS)),
-) -> FileResponse:
-    """导出三表 PDF（balance_sheet / income_statement / cash_flow）。"""
-    import os
-    import tempfile
-
-    tenant_id = tenant_of(current_user)
-    # 三个报表模型均有 tenant_id / period_end 列，动态选择其一
-    model_cls = cast(
-        type[BalanceSheet] | type[IncomeStatement] | type[CashFlowStatement],
-        {
-            "balance_sheet": BalanceSheet,
-            "income_statement": IncomeStatement,
-            "cash_flow": CashFlowStatement,
-        }[report_type],
-    )
-    fn_map = {
-        "balance_sheet": export_balance_sheet,
-        "income_statement": export_income_statement,
-        "cash_flow": export_cash_flow,
-    }
-
-    q = db.query(model_cls).filter(model_cls.tenant_id == tenant_id)
-    if year:
-        from sqlalchemy import extract
-        q = q.filter(extract("year", model_cls.period_end) == year)
-    stmt = q.order_by(model_cls.period_end.desc()).first()
-
-    if not stmt:
-        raise HTTPException(status_code=404, detail=f"{report_type} 无数据")
-
-    # mkstemp 避免 mktemp 的竞态（攻击者可预测路径预创建符号链接）
-    fd, output_path = tempfile.mkstemp(suffix=".pdf")
-    os.close(fd)
-    fn_map[report_type](stmt, output_path)
-    return FileResponse(output_path, media_type="application/pdf", filename=f"{report_type}_{year or 'latest'}.pdf")
 
 
 # ---------------------------------------------------------------------------

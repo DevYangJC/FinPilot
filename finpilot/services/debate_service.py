@@ -136,13 +136,13 @@ def run_debate(
     if tenant_id:
         try:
             from finpilot.services.prompt_loader import get_prompt
-            db_bull = get_prompt("debate_bull_system", tenant_id)
+            db_bull = get_prompt("debate_bull_system", tenant_id, db)
             if db_bull:
                 bull_prompt = db_bull
-            db_bear = get_prompt("debate_bear_system", tenant_id)
+            db_bear = get_prompt("debate_bear_system", tenant_id, db)
             if db_bear:
                 bear_prompt = db_bear
-            db_judge = get_prompt("debate_judge_system", tenant_id)
+            db_judge = get_prompt("debate_judge_system", tenant_id, db)
             if db_judge:
                 judge_prompt = db_judge
         except Exception:  # noqa: BLE001

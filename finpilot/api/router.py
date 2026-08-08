@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 import uuid
 from contextlib import asynccontextmanager
 
@@ -199,6 +200,39 @@ def configure_middleware(app: FastAPI) -> None:
                 RagService(_db).rebuild_from_db(_db)
         except Exception as exc:  # noqa: BLE001
             logger.warning("rag_index_rebuild_at_startup_failed: %s", exc)
+        # 4. 播种默认提示词模板（DB 模板系统此前从未播种：后台编辑"ReAct 系统提示词"
+        #    等模板时 DB 为空，运行时会话拿不到内容；播种后即可被 agent 链路消费）
+        try:
+            from finpilot.database import SessionLocal
+            from finpilot.services.prompt_loader import seed_default_prompts
+            with SessionLocal() as _db:
+                seed_default_prompts("default", _db)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("seed_default_prompts_failed: %s", exc)
+        # 5. 系统设置接入限流：rate_limit_per_minute（默认 100）覆盖 limiter 全局限制
+        try:
+            from limits import parse_many
+
+            from finpilot.services.settings_reader import get_setting as _get_setting
+            with SessionLocal() as _db:
+                _rate = int(_get_setting(_db, "rate_limit_per_minute", 100, "default") or 100)
+            if _rate != 100:
+                # slowapi 类型定义未暴露 limits/application_limits 运行时属性，用 Any 绕过
+                _limiter: Any = limiter
+                _limiter.limits = parse_many(f"{_rate}/minute")
+                _limiter.application_limits = parse_many(f"{_rate}/minute")
+                logger.info("rate_limit_applied_from_settings: %d/minute", _rate)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("rate_limit_settings_apply_failed: %s", exc)
+        # 6. 会话 TTL：按系统设置 session_timeout_minutes（默认 10080 分钟 = 7 天）
+        try:
+            from finpilot.core.session import session_store
+            with SessionLocal() as _db:
+                _ttl_min = int(_get_setting(_db, "session_timeout_minutes", 10080, "default") or 10080)
+            session_store.ttl = _ttl_min * 60
+            logger.info("session_ttl_applied_from_settings: %d 分钟", _ttl_min)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("session_ttl_settings_apply_failed: %s", exc)
         try:
             yield
         finally:

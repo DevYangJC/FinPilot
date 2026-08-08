@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from datetime import datetime
 from typing import Any, Optional
@@ -19,6 +20,8 @@ from finpilot.database.models import LlmModel, LlmProvider, SearchEngine, System
 
 from ._compat_helpers import ok
 from .deps import get_current_user, get_db_session, require_admin, tenant_of
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -120,7 +123,34 @@ def update_settings(
     """保存系统设置 —— 仅接受 SystemSettingsData 已知 key，落库后回读返回."""
     tenant_id = tenant_of(current_user)
     _save_settings(db, tenant_id, payload or {}, current_user.get("user_id"))
+    # default_model_id / default_search_engine_id 落地到对应记录的 is_default，
+    # 让"默认模型/默认搜索引擎"选择器真正被 llm/config 与 web_search 消费。
+    # 默认模型对应 LlmProvider（llm/config 按 provider.is_default 选择）
+    try:
+        if "default_model_id" in payload:
+            mid = payload.get("default_model_id")
+            # LlmProvider 为全局表（无租户维度），清除并重设默认标记
+            db.query(LlmProvider).update({LlmProvider.is_default: False})
+            if mid:
+                db.query(LlmProvider).filter(LlmProvider.id == int(mid)).update(
+                    {LlmProvider.is_default: True}
+                )
+        if "default_search_engine_id" in payload:
+            sid = payload.get("default_search_engine_id")
+            db.query(SearchEngine).filter(SearchEngine.tenant_id == tenant_id).update(
+                {SearchEngine.is_default: False}
+            )
+            if sid:
+                db.query(SearchEngine).filter(
+                    SearchEngine.id == int(sid), SearchEngine.tenant_id == tenant_id
+                ).update({SearchEngine.is_default: True})
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("default_selection_sync_failed: %s", exc)
     db.commit()
+    # 运行时读取器缓存失效，让新设置立刻对限流/会话/上传等消费点生效
+    from finpilot.services.settings_reader import invalidate_cache
+
+    invalidate_cache()
     return ok(_load_settings(db, tenant_id), "设置已保存")
 
 

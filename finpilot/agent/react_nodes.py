@@ -590,10 +590,26 @@ def react_agent_node(
             f"- 最多进行 {MAX_REACT_STEPS} 轮工具调用，之后必须给出 FinalAnswer。\n"
         )
     else:
+        # 优先使用管理后台编辑的 DB "react" 模板（种子模板含 {tools}/{max_steps}
+        # 占位符）；管理员自定义模板不含占位符时按原样使用
         system_prompt = _REACT_SYSTEM_PROMPT.format(
             tools=tools_desc,
             max_steps=MAX_REACT_STEPS,
         )
+        if db is not None:
+            try:
+                from finpilot.services.prompt_loader import get_prompt
+
+                db_react = get_prompt("react_system", state.get("tenant_id") or "default", db)
+                if db_react:
+                    try:
+                        system_prompt = db_react.format(
+                            tools=tools_desc, max_steps=MAX_REACT_STEPS
+                        )
+                    except (KeyError, IndexError):
+                        system_prompt = db_react
+            except Exception:  # noqa: BLE001
+                pass
 
     # 按问题复杂度路由模型档位；若 agent_config 绑定模型，优先用其 tier
     decision = ModelRouter().route(question, intent=intent)
@@ -604,16 +620,50 @@ def react_agent_node(
             t for t in decision.fallback_tiers if t != "high"
         ]
         decision.tier = "high"
-    if agent_config is not None and getattr(agent_config, "model_id", None):
-        preferred_tier = _resolve_model_tier(db, agent_config.model_id)
-        if preferred_tier:
-            config = _resolve_llm_config(
-                db, preferred_tier, [decision.tier] + decision.fallback_tiers
+
+    # 前端显式选择的模型（按 model_name 匹配激活的 LlmModel）优先级最高；
+    # 匹配不到时回退到档位路由
+    config = None
+    requested_model = state.get("model")
+    if requested_model and db is not None:
+        try:
+            from finpilot.database.crud import decode_api_key
+            from finpilot.database.models import LlmModel as _LlmModel
+            from finpilot.database.models import LlmProvider as _LlmProvider
+            from finpilot.llm.config import LLMConfig
+
+            m = (
+                db.query(_LlmModel)
+                .filter(
+                    _LlmModel.model_name == requested_model,
+                    _LlmModel.is_active.is_(True),
+                )
+                .first()
             )
+            if m is not None:
+                p = db.get(_LlmProvider, m.provider_id) if m.provider_id else None
+                if p is not None and p.is_active:
+                    config = LLMConfig(
+                        provider_type=p.provider_type,
+                        base_url=p.base_url,
+                        api_key=decode_api_key(p.api_key) if p.api_key else None,
+                        model_name=m.model_name,
+                        tier=m.tier or "medium",
+                    )
+        except Exception:  # noqa: BLE001
+            config = None
+
+    if config is None:
+        if agent_config is not None and getattr(agent_config, "model_id", None):
+            preferred_tier = _resolve_model_tier(db, agent_config.model_id)
+            if preferred_tier:
+                config = _resolve_llm_config(
+                    db, preferred_tier, [decision.tier] + decision.fallback_tiers
+                )
+            else:
+                config = _resolve_llm_config(db, decision.tier, decision.fallback_tiers)
         else:
             config = _resolve_llm_config(db, decision.tier, decision.fallback_tiers)
-    else:
-        config = _resolve_llm_config(db, decision.tier, decision.fallback_tiers)
     if config is None:
         # LLM 配置不可用 → 规则降级
         return _degrade_to_rule(state, db, tenant_id, user_id, "LLM 配置不可用")

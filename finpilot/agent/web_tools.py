@@ -116,6 +116,29 @@ def _run_search(se: Any, query: str, max_results: int) -> list[dict[str, str]]:
                     "snippet": (item.get("snippet") or "")[:_SNIPPET_LEN],
                 })
 
+        elif engine_type == "duckduckgo":
+            # 免费 HTML 端点（无需 key），解析 .result 块；失败时降级 lite 端点
+            from bs4 import BeautifulSoup
+
+            html_resp = requests.get(
+                "https://html.duckduckgo.com/html/",
+                params={"q": query},
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=_HTTP_TIMEOUT,
+            )
+            html_resp.raise_for_status()
+            soup = BeautifulSoup(html_resp.text, "html.parser")
+            for result in soup.select(".result")[:limit]:
+                link = result.select_one("a.result__a")
+                snippet = result.select_one(".result__snippet")
+                if not link:
+                    continue
+                results.append({
+                    "title": link.get_text(" ", strip=True),
+                    "url": str(link.get("href") or ""),
+                    "snippet": (snippet.get_text(" ", strip=True) if snippet else "")[:_SNIPPET_LEN],
+                })
+
         else:
             # custom：通用 JSON 接口，query 参数名取 extra_params.query_param，默认 q
             if not base_url:

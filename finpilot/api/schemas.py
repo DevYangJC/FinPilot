@@ -74,6 +74,7 @@ class QueryResponse(BaseModel):
 class ChatRequest(BaseModel):
     question: str
     conversation_id: Optional[str] = None
+    agent_config_id: Optional[int] = None
 
 
 class ChatResponse(BaseModel):

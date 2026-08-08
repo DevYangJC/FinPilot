@@ -10,6 +10,12 @@ from typing import Optional
 
 from .client import LLMClient, LLMUnavailableError
 from .config import get_default_config
+from .prompts import (
+    INTENT_CLASSIFICATION_SYSTEM,
+    INTENT_CLASSIFICATION_USER,
+    INTENT_CLASSIFICATION_USER_WITH_HISTORY,
+    PARAMETER_EXTRACTION_SYSTEM,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -78,13 +84,7 @@ def _classify_by_llm(question: str, history: Optional[list], db) -> Optional[dic
         if config is None:
             return None
         client = LLMClient(config)
-        system_prompt = (
-            "你是意图分类器。将用户问题分类为以下意图之一："
-            "nl2sql(数据查询), create_report(生成报告), "
-            "parse_document(解析文档), document_qa(文档问答), unknown(无法判断)。"
-            "结合对话历史判断当前问题的真实意图（当前问题可能省略或含指代）。"
-            '仅输出 JSON：{"intent": "...", "reasoning": "..."}'
-        )
+        system_prompt = INTENT_CLASSIFICATION_SYSTEM
         if history:
             history_lines = []
             for item in history[-6:]:
@@ -99,9 +99,9 @@ def _classify_by_llm(question: str, history: Optional[list], db) -> Optional[dic
                 if content.strip():
                     history_lines.append(f"{role}: {content.strip()}")
             history_text = "\n".join(history_lines)
-            user_prompt = f"对话历史:\n{history_text}\n\n当前问题：{question}"
+            user_prompt = INTENT_CLASSIFICATION_USER_WITH_HISTORY.format(history=history_text, question=question)
         else:
-            user_prompt = f"问题：{question}"
+            user_prompt = INTENT_CLASSIFICATION_USER.format(question=question)
         raw = client.chat(system_prompt, user_prompt, temperature=0.0, max_tokens=200)
         return _parse_llm_intent(raw)
     except LLMUnavailableError as exc:
@@ -200,12 +200,7 @@ def _extract_by_llm(question: str, intent: str, db, history: Optional[list] = No
         if config is None:
             return None
         client = LLMClient(config)
-        system_prompt = (
-            "你是参数抽取器。从用户问题中抽取以下字段，缺失填 null："
-            "title(报告标题), report_type(balance_sheet/income_statement/cash_flow), "
-            "year(4位年份), period(如 2024-Q1), document_id(文档ID)。"
-            "若当前问题省略，可结合对话历史补全。仅输出 JSON。"
-        )
+        system_prompt = PARAMETER_EXTRACTION_SYSTEM
         if history:
             history_lines = []
             for item in history[-6:]:
