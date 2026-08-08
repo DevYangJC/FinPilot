@@ -5,9 +5,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import i18n from '../../i18n/config.ts'
-import zhCNAgentConfig from '../../i18n/locales/zh-CN/admin-agent-config.json'
-import enAgentConfig from '../../i18n/locales/en/admin-agent-config.json'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import { ICONS } from '../../components/ui/Icons.tsx'
 import { getErrorMessage } from '../../utils/errors.ts'
@@ -29,10 +26,6 @@ import { api } from '../../api/client.ts'
 
 // 独立命名空间 adminAgentConfig 不在 config.ts 的静态资源中（按要求不修改 config.ts），
 // 在此模块顶层通过 addResourceBundle 注册，useTranslation 即可解析。
-if (!i18n.hasResourceBundle('zh-CN', 'adminAgentConfig')) {
-  i18n.addResourceBundle('zh-CN', 'adminAgentConfig', zhCNAgentConfig)
-  i18n.addResourceBundle('en', 'adminAgentConfig', enAgentConfig)
-}
 
 const TYPE_OPTIONS = ['chat', 'analysis', 'report', 'sql_agent'] as const
 

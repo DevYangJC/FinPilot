@@ -117,7 +117,9 @@ describe('导航：点击侧边栏后 URL 与页面内容同步切换', () => {
     '/kpi',
     '/audit',
     '/security',
-    '/admin/models',
+    // 模型管理收敛到 /llm-providers；研究页已独立为顶层导航
+    '/llm-providers',
+    '/factor-mining',
   ]
 
   it('初始仪表盘渲染且处于 /dashboard', async () => {

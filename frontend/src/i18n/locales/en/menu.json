@@ -4,6 +4,7 @@
     "finance": "Finance",
     "docsApproval": "Docs & Approvals",
     "audit": "Audit & Monitoring",
+    "research": "Analysis & Research",
     "management": "Management"
   },
   "items": {
@@ -11,7 +12,7 @@
     "conversations": "Conversations",
     "dashboard": "Dashboard",
     "kpi": "KPI Metrics",
-    "queries": "Query History",
+    "queries": "NL2SQL Query",
     "reports": "Financial Reports",
     "reportTemplates": "Report Templates",
     "reportSubscriptions": "Report Subscriptions",

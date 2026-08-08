@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import i18n from '../../i18n/config.ts'
-import zhCnResource from '../../i18n/locales/zh-CN/agent-chat.json'
-import enResource from '../../i18n/locales/en/agent-chat.json'
 import { useAgentChatStream, type ChatMessage } from '../../hooks/useAgentChatStream'
 import { ICONS } from '../../components/ui/Icons'
 import MarkdownRenderer from '../../components/MarkdownRenderer'
@@ -10,14 +7,8 @@ import MobilePageHeader from '../../components/mobile/MobilePageHeader'
 import BottomSheet from '../../components/mobile/BottomSheet'
 import '../../i18n/mobile'
 
+
 // 复用 agent-chat 文案命名空间（与桌面页一致，模块内注入，不改动全局注册表）
-const NS = 'agentChat'
-if (!i18n.hasResourceBundle('zh-CN', NS)) {
-  i18n.addResourceBundle('zh-CN', NS, zhCnResource)
-}
-if (!i18n.hasResourceBundle('en', NS)) {
-  i18n.addResourceBundle('en', NS, enResource)
-}
 
 const SLASH_COMMANDS = ['/report', '/dashboard', '/queries', '/conversations', '/documents', '/help']
 

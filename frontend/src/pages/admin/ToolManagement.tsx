@@ -5,13 +5,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import i18n from '../../i18n/config.ts'
-import zhCnResource from '../../i18n/locales/zh-CN/admin-tool.json'
-import enResource from '../../i18n/locales/en/admin-tool.json'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import { ICONS } from '../../components/ui/Icons.tsx'
 import { getErrorMessage } from '../../utils/errors.ts'
 import {
+
   listTools,
   listToolTypes,
   createTool,
@@ -30,13 +28,6 @@ import {
 // adminTool 命名空间未在 i18n/config.ts 中注册（按要求不修改该文件），这里在模块
 // 加载时通过 hasResourceBundle 守卫按需注入 zh-CN/en 两份资源，子组件通过
 // useTranslation('adminTool') 消费。
-const NS = 'adminTool'
-if (!i18n.hasResourceBundle('zh-CN', NS)) {
-  i18n.addResourceBundle('zh-CN', NS, zhCnResource)
-}
-if (!i18n.hasResourceBundle('en', NS)) {
-  i18n.addResourceBundle('en', NS, enResource)
-}
 
 const TYPE_BADGES: Record<string, string> = {
   python_function: 'bg-blue-900/40 text-blue-300 border-blue-700',

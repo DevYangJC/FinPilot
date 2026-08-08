@@ -270,6 +270,22 @@ function App() {
             }
           />
           <Route
+            path="/factor-mining"
+            element={
+              <PrivateRoute roles={['admin', 'finance_manager', 'researcher']}>
+                <FactorMiningPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/backtesting"
+            element={
+              <PrivateRoute roles={['admin', 'finance_manager', 'researcher']}>
+                <BacktestingPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
             path="/admin"
             element={
               <PrivateRoute roles={['admin']}>
@@ -292,8 +308,6 @@ function App() {
             <Route path="agents" element={<AgentConfigManagement />} />
             <Route path="settings" element={<SystemSettingsPage />} />
             <Route path="eval-management" element={<EvalManagement />} />
-            <Route path="factor-mining" element={<FactorMiningPage />} />
-            <Route path="backtesting" element={<BacktestingPage />} />
             <Route path="workflow-editor" element={<WorkflowEditorPage />} />
           </Route>
           <Route path="*" element={<NotFoundRoute />} />

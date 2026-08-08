@@ -64,12 +64,16 @@ export function getMobileNav(role: string | null | undefined): MobileNav {
   ).filter((x): x is NavItem => Boolean(x))
 
   const primarySet = new Set(primary.map((p) => p.path))
+  // 仅展示已有移动端独立设计的项目：未支持的路径（后台/配置/复杂分析页）
+  // 直接不出现，避免"更多"抽屉指向「请在桌面端使用」死页
+  const isSupported = (path: string) =>
+    MOBILE_SUPPORTED_PATHS.some((mp) => path === mp || path.startsWith(mp + '/'))
   const moreSections = sections
     .map((s) => ({
       ...s,
       items: s.items
         .flatMap((it) => (it.children && it.children.length > 0 ? it.children : [it]))
-        .filter((it) => !primarySet.has(it.path)),
+        .filter((it) => !primarySet.has(it.path) && isSupported(it.path)),
     }))
     .filter((s) => s.items.length > 0)
 

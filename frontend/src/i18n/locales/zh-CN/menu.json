@@ -4,6 +4,7 @@
     "finance": "财务",
     "docsApproval": "文档与审批",
     "audit": "审计与监控",
+    "research": "分析与研究",
     "management": "管理"
   },
   "items": {
@@ -11,7 +12,7 @@
     "conversations": "对话历史",
     "dashboard": "数据看板",
     "kpi": "KPI 指标",
-    "queries": "查询历史",
+    "queries": "NL2SQL 查询",
     "reports": "财务报告",
     "reportTemplates": "报告模板",
     "reportSubscriptions": "报告订阅",

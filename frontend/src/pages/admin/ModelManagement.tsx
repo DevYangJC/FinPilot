@@ -5,9 +5,6 @@ import { z } from 'zod'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import i18n from '../../i18n/config.ts'
-import zhCNAdminModel from '../../i18n/locales/zh-CN/admin-model.json'
-import enAdminModel from '../../i18n/locales/en/admin-model.json'
 import Modal from '../../components/ui/Modal.tsx'
 import Loading from '../../components/ui/Loading.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
@@ -26,8 +23,6 @@ import {
 } from '../../api/models.ts'
 
 // adminModel 命名空间按需注册（config.ts 不在本页改动范围内）
-i18n.addResourceBundle('zh-CN', 'adminModel', zhCNAdminModel)
-i18n.addResourceBundle('en', 'adminModel', enAdminModel)
 
 // --------------- Constants ---------------
 

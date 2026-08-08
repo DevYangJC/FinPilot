@@ -1,4 +1,5 @@
 import {
+
   useState,
   type FormEvent,
   useRef,
@@ -10,9 +11,6 @@ import {
 } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import i18n from '../i18n/config.ts'
-import zhCnResource from '../i18n/locales/zh-CN/agent-chat.json'
-import enResource from '../i18n/locales/en/agent-chat.json'
 import { generateId } from '../utils/id'
 import { getConversation, type ConversationMessage } from '../api/conversations'
 import { api } from '../api/client'
@@ -28,15 +26,6 @@ import { toast } from '../components/ui/Toaster'
 import { useDevice } from '../context/DeviceContext'
 import AgentChatMobile from './mobile/AgentChatMobile'
 
-// 命名空间未在 i18n/config.ts 中注册（按要求不修改该文件），这里在模块加载时
-// 同步注入资源，子组件通过 useTranslation('agentChat') 消费。
-const NS = 'agentChat'
-if (!i18n.hasResourceBundle('zh-CN', NS)) {
-  i18n.addResourceBundle('zh-CN', NS, zhCnResource)
-}
-if (!i18n.hasResourceBundle('en', NS)) {
-  i18n.addResourceBundle('en', NS, enResource)
-}
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */

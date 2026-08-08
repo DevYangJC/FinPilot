@@ -5,13 +5,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import i18n from '../../i18n/config.ts'
-import zhCnResource from '../../i18n/locales/zh-CN/admin-search-engine.json'
-import enResource from '../../i18n/locales/en/admin-search-engine.json'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import { ICONS } from '../../components/ui/Icons.tsx'
 import { getErrorMessage } from '../../utils/errors.ts'
 import {
+
   listSearchEngines,
   createSearchEngine,
   updateSearchEngine,
@@ -26,13 +24,6 @@ import {
 
 // 命名空间未在 i18n/config.ts 中注册（按要求不修改该文件），这里在模块加载时
 // 同步注入资源，组件通过 useTranslation('adminSearchEngine') 消费。
-const NS = 'adminSearchEngine'
-if (!i18n.hasResourceBundle('zh-CN', NS)) {
-  i18n.addResourceBundle('zh-CN', NS, zhCnResource)
-}
-if (!i18n.hasResourceBundle('en', NS)) {
-  i18n.addResourceBundle('en', NS, enResource)
-}
 
 const ENGINE_BADGES: Record<string, string> = {
   google: 'bg-red-900/30 text-red-300 border-red-700',

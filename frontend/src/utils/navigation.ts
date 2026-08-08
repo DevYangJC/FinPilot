@@ -165,7 +165,28 @@ export const NAV_SECTIONS: NavSection[] = [
   },
 
   // ============================================================
-  // 5. 管理 — 仅 admin 可见的整组，含子菜单展开
+  // 5. 分析与研究 — 财务经理/研究员/管理员可用的量化分析
+  // ============================================================
+  {
+    titleKey: 'menu:groups.research',
+    items: [
+      {
+        path: '/factor-mining',
+        labelKey: 'menu:items.factorMining',
+        icon: 'trend',
+        roles: RESEARCHERS,
+      },
+      {
+        path: '/backtesting',
+        labelKey: 'menu:items.backtesting',
+        icon: 'refresh',
+        roles: RESEARCHERS,
+      },
+    ],
+  },
+
+  // ============================================================
+  // 6. 管理 — 仅 admin 可见的整组，含子菜单展开
   // ============================================================
   {
     titleKey: 'menu:groups.management',
@@ -190,7 +211,6 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: ADMIN,
         children: [
           { path: '/llm-providers', labelKey: 'menu:items.llmProviders', icon: 'llm' },
-          { path: '/admin/models', labelKey: 'menu:items.modelConfigs', icon: 'llm' },
           { path: '/admin/prompts', labelKey: 'menu:items.prompts', icon: 'documents' },
           { path: '/admin/prompt-deep', labelKey: 'menu:items.promptDeep', icon: 'copy' },
           { path: '/admin/skills', labelKey: 'menu:items.skills', icon: 'templates' },
@@ -210,17 +230,6 @@ export const NAV_SECTIONS: NavSection[] = [
           { path: '/admin/search-engines', labelKey: 'menu:items.searchEngines', icon: 'search' },
           { path: '/admin/sandbox-configs', labelKey: 'menu:items.sandboxConfigs', icon: 'security' },
           { path: '/admin/context-management', labelKey: 'menu:items.contextManagement', icon: 'templates' },
-        ],
-      },
-      // 量化研究
-      {
-        path: '/admin/research',
-        labelKey: 'menu:items.research',
-        icon: 'trend',
-        roles: RESEARCHERS,
-        children: [
-          { path: '/admin/factor-mining', labelKey: 'menu:items.factorMining', icon: 'trend' },
-          { path: '/admin/backtesting', labelKey: 'menu:items.backtesting', icon: 'refresh' },
           { path: '/admin/workflow-editor', labelKey: 'menu:items.workflowEditor', icon: 'templates' },
         ],
       },

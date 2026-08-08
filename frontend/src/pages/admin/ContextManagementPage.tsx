@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import i18n from '../../i18n/config.ts'
-import zhCNAdminContext from '../../i18n/locales/zh-CN/admin-context.json'
-import enAdminContext from '../../i18n/locales/en/admin-context.json'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import { confirm } from '../../components/ui/ConfirmDialog.tsx'
 import { ICONS } from '../../components/ui/Icons.tsx'
 import { getErrorMessage } from '../../utils/errors.ts'
 import {
+
   countTokens,
   deleteMemory,
   getContextStats,
@@ -17,16 +15,8 @@ import {
   type MemoryItem,
   type TokenCountResult,
 } from '../../api/contextManager.ts'
-
-// adminContext 命名空间未在 i18n/config.ts 中注册（按要求不修改该文件），
-// 在模块加载时同步注入资源，子组件通过 useTranslation('adminContext') 消费。
 const NS = 'adminContext'
-if (!i18n.hasResourceBundle('zh-CN', NS)) {
-  i18n.addResourceBundle('zh-CN', NS, zhCNAdminContext)
-}
-if (!i18n.hasResourceBundle('en', NS)) {
-  i18n.addResourceBundle('en', NS, enAdminContext)
-}
+
 
 type Tab = 'tokens' | 'memories' | 'stats'
 

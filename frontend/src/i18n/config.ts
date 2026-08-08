@@ -17,6 +17,17 @@ import zhCNAdminSandbox from './locales/zh-CN/admin-sandbox.json'
 import zhCNAdminPrompt from './locales/zh-CN/admin-prompt.json'
 import zhCNAdminPromptDeep from './locales/zh-CN/admin-prompt-deep.json'
 import zhCNUsers from './locales/zh-CN/users.json'
+import zhCNadminAgentConfig from './locales/zh-CN/admin-agent-config.json'
+import zhCNadminContext from './locales/zh-CN/admin-context.json'
+import zhCNadminDashboard from './locales/zh-CN/admin-dashboard.json'
+import zhCNadminMcpServer from './locales/zh-CN/admin-mcp-server.json'
+import zhCNadminModel from './locales/zh-CN/admin-model.json'
+import zhCNadminSearchEngine from './locales/zh-CN/admin-search-engine.json'
+import zhCNadminSkill from './locales/zh-CN/admin-skill.json'
+import zhCNadminTool from './locales/zh-CN/admin-tool.json'
+import zhCNadminToolMonitoring from './locales/zh-CN/admin-tool-monitoring.json'
+import zhCNagentChat from './locales/zh-CN/agent-chat.json'
+import zhCNmobile from './locales/zh-CN/mobile.json'
 import enCommon from './locales/en/common.json'
 import enMenu from './locales/en/menu.json'
 import enAuth from './locales/en/auth.json'
@@ -33,6 +44,17 @@ import enAdminSandbox from './locales/en/admin-sandbox.json'
 import enAdminPrompt from './locales/en/admin-prompt.json'
 import enAdminPromptDeep from './locales/en/admin-prompt-deep.json'
 import enUsers from './locales/en/users.json'
+import enadminAgentConfig from './locales/en/admin-agent-config.json'
+import enadminContext from './locales/en/admin-context.json'
+import enadminDashboard from './locales/en/admin-dashboard.json'
+import enadminMcpServer from './locales/en/admin-mcp-server.json'
+import enadminModel from './locales/en/admin-model.json'
+import enadminSearchEngine from './locales/en/admin-search-engine.json'
+import enadminSkill from './locales/en/admin-skill.json'
+import enadminTool from './locales/en/admin-tool.json'
+import enadminToolMonitoring from './locales/en/admin-tool-monitoring.json'
+import enagentChat from './locales/en/agent-chat.json'
+import enmobile from './locales/en/mobile.json'
 
 // brand / footer 文案内联在 auth.json 中（登录页专用），通过命名空间映射复用，
 // 避免为少量登录页文案单独建立文件。
@@ -81,6 +103,17 @@ i18n
         adminPrompt: zhCNAdminPrompt,
         adminPromptDeep: zhCNAdminPromptDeep,
         users: zhCNUsers,
+        adminAgentConfig: zhCNadminAgentConfig,
+        adminContext: zhCNadminContext,
+        adminDashboard: zhCNadminDashboard,
+        adminMcpServer: zhCNadminMcpServer,
+        adminModel: zhCNadminModel,
+        adminSearchEngine: zhCNadminSearchEngine,
+        adminSkill: zhCNadminSkill,
+        adminTool: zhCNadminTool,
+        adminToolMonitoring: zhCNadminToolMonitoring,
+        agentChat: zhCNagentChat,
+        mobile: zhCNmobile,
         brand: zhCNBrand,
         footer: zhCNFooter,
       },
@@ -101,6 +134,17 @@ i18n
         adminPrompt: enAdminPrompt,
         adminPromptDeep: enAdminPromptDeep,
         users: enUsers,
+        adminAgentConfig: enadminAgentConfig,
+        adminContext: enadminContext,
+        adminDashboard: enadminDashboard,
+        adminMcpServer: enadminMcpServer,
+        adminModel: enadminModel,
+        adminSearchEngine: enadminSearchEngine,
+        adminSkill: enadminSkill,
+        adminTool: enadminTool,
+        adminToolMonitoring: enadminToolMonitoring,
+        agentChat: enagentChat,
+        mobile: enmobile,
         brand: enBrand,
         footer: enFooter,
       },
@@ -108,7 +152,7 @@ i18n
     lng: getInitialLanguage(),
     fallbackLng: 'zh-CN',
     supportedLngs: ['zh-CN', 'en'],
-    ns: ['common', 'menu', 'auth', 'dashboard', 'security', 'kpi', 'admin', 'adminSettings', 'adminRuntimeLogs', 'adminFactorMining', 'adminBacktesting', 'adminWorkflowEditor', 'adminSandbox', 'adminPrompt', 'adminPromptDeep', 'users', 'brand', 'footer'],
+    ns: ['common', 'menu', 'auth', 'dashboard', 'security', 'kpi', 'admin', 'adminSettings', 'adminRuntimeLogs', 'adminFactorMining', 'adminBacktesting', 'adminWorkflowEditor', 'adminSandbox', 'adminPrompt', 'adminPromptDeep', 'users', 'adminAgentConfig', 'adminContext', 'adminDashboard', 'adminMcpServer', 'adminModel', 'adminSearchEngine', 'adminSkill', 'adminTool', 'adminToolMonitoring', 'agentChat', 'mobile', 'brand', 'footer'],
     defaultNS: 'common',
     interpolation: {
       escapeValue: false,

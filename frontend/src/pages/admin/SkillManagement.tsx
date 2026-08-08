@@ -5,13 +5,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import i18n from '../../i18n/config.ts'
-import zhCnResource from '../../i18n/locales/zh-CN/admin-skill.json'
-import enResource from '../../i18n/locales/en/admin-skill.json'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import { ICONS } from '../../components/ui/Icons.tsx'
 import { getErrorMessage } from '../../utils/errors.ts'
 import {
+
   listSkills,
   listSkillCategories,
   createSkill,
@@ -25,15 +23,9 @@ import {
 } from '../../api/skills.ts'
 import { listTools, type ToolItem } from '../../api/tools.ts'
 import { listPrompts, type PromptTemplateItem } from '../../api/prompts.ts'
+const NS = 'adminSkill'
 
 // adminSkill 命名空间按需注册（config.ts 不在本页改动范围内）
-const NS = 'adminSkill'
-if (!i18n.hasResourceBundle('zh-CN', NS)) {
-  i18n.addResourceBundle('zh-CN', NS, zhCnResource)
-}
-if (!i18n.hasResourceBundle('en', NS)) {
-  i18n.addResourceBundle('en', NS, enResource)
-}
 
 // --------------- Form Schema ---------------
 
