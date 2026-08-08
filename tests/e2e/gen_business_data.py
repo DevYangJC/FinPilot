@@ -8,8 +8,6 @@
 """
 from __future__ import annotations
 
-import os
-import sys
 from pathlib import Path
 
 DATA_DIR = Path(__file__).parent / "data"
@@ -181,7 +179,7 @@ def gen_alibaba_pdf() -> Path:
         from reportlab.lib.units import cm
         from reportlab.platypus import (
             SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
-            PageBreak, Heading1,
+            PageBreak, Heading1,  # noqa: F401  # 哨兵导入：探测 reportlab 可用性
         )
     except ImportError:
         # reportlab 未安装，回退到生成纯文本 PDF
@@ -479,7 +477,8 @@ def gen_industry_brief_pdf() -> Path:
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
         from reportlab.lib.units import cm
         from reportlab.platypus import (
-            SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Heading1,
+            SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
+            Heading1,  # noqa: F401  # 哨兵导入：探测 reportlab 可用性
         )
     except ImportError:
         return _gen_industry_brief_pdf_simple()

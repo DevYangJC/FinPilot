@@ -103,8 +103,8 @@ async function run(fn: () => Promise<string>): Promise<string> {
   try {
     return await fn()
   } catch (err) {
-    // 抛出格式化后的错误，由调用方决定如何展示
-    throw new Error(getErrorMessage(err, '命令执行失败'))
+    // 抛出格式化后的错误，由调用方决定如何展示（保留原始错误作 cause 便于排查）
+    throw new Error(getErrorMessage(err, '命令执行失败'), { cause: err })
   }
 }
 

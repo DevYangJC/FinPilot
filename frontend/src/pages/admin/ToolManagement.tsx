@@ -148,7 +148,9 @@ function ToolFormDialog({
               onChange={(e) => {
                 try {
                   form.setValue('config', JSON.parse(e.target.value))
-                } catch {}
+                } catch {
+                  // JSON 输入不合法时保留原值，等待用户修正
+                }
               }}
               rows={6}
               className="w-full rounded-lg border border-slate-700 bg-slate-800/50 px-3 py-2 text-sm font-mono text-white focus:border-blue-500 focus:outline-none"

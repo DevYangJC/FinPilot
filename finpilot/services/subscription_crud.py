@@ -6,12 +6,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 try:
     from datetime import UTC
 except ImportError:  # Python 3.10 lacks datetime.UTC; use timezone.utc
     from datetime import timezone
-    UTC = timezone.utc, timedelta
+
+    UTC = timezone.utc
 from typing import Any
 
 from sqlalchemy.orm import Session

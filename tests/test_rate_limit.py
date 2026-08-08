@@ -6,7 +6,6 @@
 """
 from __future__ import annotations
 
-import pytest
 
 
 # 用于限流测试的固定请求体（同一 IP 连续发送）

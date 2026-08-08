@@ -107,7 +107,9 @@ export default function SandboxManagement() {
     queryKey: [...SANDBOX_QUERY_KEY, 'types'],
     queryFn: () => listConfigTypes(),
   })
-  const configTypes: ConfigTypeItem[] = typesResp?.data?.data ?? []
+  // useMemo 包裹：避免 `?? []` 在 typesResp 未加载时每次渲染新建数组，
+  // 导致下方 useMemo 的依赖引用每次变化（eslint exhaustive-deps）
+  const configTypes = useMemo<ConfigTypeItem[]>(() => typesResp?.data?.data ?? [], [typesResp])
 
   // 选择器选项：优先使用后端返回的类型，未加载时回退到固定取值。label 走 i18n。
   const typeOptions = useMemo<{ value: string; label: string; description: string }[]>(

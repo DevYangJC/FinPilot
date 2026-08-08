@@ -21,8 +21,9 @@ const ROLE_OPTIONS = ['admin', 'finance_manager', 'auditor', 'viewer'] as const
 
 type UserForm = z.infer<typeof userSchemaShape>
 
-// zod schema 形状（message 占位 key，渲染前在组件内用 t() 重建带本地化消息的 schema）
-const userSchemaShape = z.object({
+// zod schema 形状（message 占位 key，渲染前在组件内用 t() 重建带本地化消息的 schema）。
+// export 供类型推断复用，避免被误判为仅类型使用
+export const userSchemaShape = z.object({
   username: z.string().min(1, 'users:errUsernameRequired'),
   email: z.string().email('users:errEmailInvalid').or(z.literal('')).optional(),
   password: z.string().min(8, 'users:errPasswordMin').or(z.literal('')),

@@ -66,5 +66,5 @@ class TestUnauthenticatedAccess:
         # 注意：login 只有 POST，GET 可能 405 或 404，但不应是 401（401 意味着需要认证才能看登录页）
         response = client.get("/api/v1/auth/login")
         assert response.status_code != 401, (
-            f"GET /api/v1/auth/login 不应返回 401（登录页应公开）"
+            "GET /api/v1/auth/login 不应返回 401（登录页应公开）"
         )

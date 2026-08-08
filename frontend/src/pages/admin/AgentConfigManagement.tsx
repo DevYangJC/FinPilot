@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
@@ -79,7 +79,8 @@ export default function AgentConfigManagement() {
   const formSchema = useMemo(() => makeFormSchema(t), [t])
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema) as any,
+    // zod v4 与 @hookform/resolvers 的泛型存在已知不匹配，显式收敛到 Resolver<FormValues>
+    resolver: zodResolver(formSchema) as unknown as Resolver<FormValues>,
     defaultValues: {
       name: '',
       description: '',

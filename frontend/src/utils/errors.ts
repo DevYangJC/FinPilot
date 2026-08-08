@@ -94,7 +94,7 @@ function _formatFetchError(err: FetchError): string {
   const status = err.status
   const statusLabel = _statusLabel(status)
   // 尝试从响应体解析 detail/message
-  let detail = ''
+  let detail: string
   try {
     const data = JSON.parse(err.bodyText)
     detail = _extractBackendDetail(data)

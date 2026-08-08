@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client.ts'
@@ -29,16 +29,14 @@ import {
   RecentReportsList,
 } from './dashboard/DashboardLists.tsx'
 
-export default function DashboardPage() {
+function DashboardPageDesktop() {
   const { t } = useTranslation(['common', 'dashboard'])
   const { username, role } = useAuth()
-  const { isMobile } = useDevice()
-  if (isMobile) return <DashboardMobile />
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const fetchSummary = async () => {
+  const fetchSummary = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
@@ -49,11 +47,11 @@ export default function DashboardPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [t])
 
   useEffect(() => {
-    fetchSummary()
-  }, [])
+    void fetchSummary()
+  }, [fetchSummary])
 
   const reportChartData: ChartDatum[] = useMemo(
     () =>
@@ -251,4 +249,13 @@ export default function DashboardPage() {
       )}
     </div>
   )
+}
+
+/**
+ * 入口组件：按设备分流（hooks 均位于 DashboardPageDesktop 内，避免 early-return 后调用 hooks）。
+ */
+export default function DashboardPage() {
+  const { isMobile } = useDevice()
+  if (isMobile) return <DashboardMobile />
+  return <DashboardPageDesktop />
 }

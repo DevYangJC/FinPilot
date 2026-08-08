@@ -12,7 +12,7 @@ Notification 字段：id / user_id / channel / title / content / is_read / creat
 """
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session

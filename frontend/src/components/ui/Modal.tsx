@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ICONS } from './Icons'
 
@@ -24,13 +24,13 @@ export default function Modal({ title, children, footer, onClose }: ModalProps) 
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (closing) return
     setClosing(true)
     window.setTimeout(() => {
       onCloseRef.current()
     }, EXIT_ANIMATION_MS)
-  }
+  }, [closing])
 
   useEffect(() => {
     previouslyFocusedRef.current = document.activeElement as HTMLElement | null
@@ -81,7 +81,7 @@ export default function Modal({ title, children, footer, onClose }: ModalProps) 
       document.body.style.overflow = originalOverflow
       previouslyFocusedRef.current?.focus()
     }
-  }, [])
+  }, [handleClose])
 
   // createPortal 渲染到 body：脱离页面容器可能创建的 stacking context
   // （如 UsersPage 的 .container 带 transform），保证 backdrop 的 z-index 1000

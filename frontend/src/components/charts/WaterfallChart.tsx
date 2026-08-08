@@ -65,7 +65,7 @@ function buildWaterfallData(data: WaterfallItem[]): WaterfallDatum[] {
   return data.map((item) => {
     const color = TYPE_COLORS[item.type]
     const raw = item.value
-    let base = 0
+    let base: number
     const barValue = Math.abs(raw)
 
     if (item.type === 'start' || item.type === 'end') {

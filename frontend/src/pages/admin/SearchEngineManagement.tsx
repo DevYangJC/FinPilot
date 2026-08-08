@@ -246,16 +246,17 @@ export default function SearchEngineManagement() {
   const engineTypeLabel = (value: string) =>
     t(`engineTypes.${value}`, { defaultValue: ENGINE_TYPES.find((o) => o.value === value)?.label || value })
 
-  const allItems: SearchEngineItem[] = enginesData?.data ?? []
+  // allItems 移入 useMemo：避免 `?? []` 每次渲染新建数组导致依赖引用变化
   const items = useMemo(() => {
+    const all: SearchEngineItem[] = enginesData?.data ?? []
     const q = search.trim().toLowerCase()
-    if (!q) return allItems
-    return allItems.filter(
+    if (!q) return all
+    return all.filter(
       (e) =>
         e.name.toLowerCase().includes(q) ||
         e.engine_type.toLowerCase().includes(q),
     )
-  }, [allItems, search])
+  }, [enginesData, search])
 
   return (
     <div className="space-y-4 p-6">

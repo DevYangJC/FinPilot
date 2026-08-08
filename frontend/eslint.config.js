@@ -28,6 +28,9 @@ export default defineConfig([
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/refs': 'off',
       'react-hooks/immutability': 'off',
+      // 实验性规则：无法静态解析 @tanstack/react-query 的 useQuery 依赖，
+      // 对每个 useQuery 调用误报 "Compilation Skipped: Use of incompatible library"
+      'react-hooks/incompatible-library': 'off',
     },
   },
 ])

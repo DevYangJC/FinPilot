@@ -20,11 +20,9 @@ import ReportDetailMobile from './mobile/ReportDetailMobile'
 /** 处于生成中的状态，需要自动轮询刷新 */
 const GENERATING_STATUSES = new Set(['processing', 'pending'])
 
-export default function ReportsPage() {
+function ReportsPageDesktop() {
   const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
-  const { isMobile } = useDevice()
-  if (isMobile) return id ? <ReportDetailMobile id={id} /> : <ReportsMobile />
   const [selected, setSelected] = useState<Report | null>(null)
   const [status, setStatus] = useState('')
   const [keyword, setKeyword] = useState('')
@@ -232,4 +230,14 @@ export default function ReportsPage() {
       {selected && <ReportDetail report={selected} onClose={() => setSelected(null)} />}
     </div>
   )
+}
+
+/**
+ * 入口组件：按设备分流（hooks 均位于 ReportsPageDesktop 内，避免 early-return 后调用 hooks）。
+ */
+export default function ReportsPage() {
+  const { id } = useParams<{ id: string }>()
+  const { isMobile } = useDevice()
+  if (isMobile) return id ? <ReportDetailMobile id={id} /> : <ReportsMobile />
+  return <ReportsPageDesktop />
 }

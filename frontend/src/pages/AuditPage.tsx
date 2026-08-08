@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import { getErrorMessage } from '../utils/errors'
@@ -23,7 +23,7 @@ export default function AuditPage() {
   const [keyword, setKeyword] = useState('')
   const [resultFilter, setResultFilter] = useState('')
 
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
@@ -36,11 +36,11 @@ export default function AuditPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [t])
 
   useEffect(() => {
-    fetchLogs()
-  }, [])
+    void fetchLogs()
+  }, [fetchLogs])
 
   // 客户端关键词 + 结果过滤
   const filteredLogs = useMemo(() => {

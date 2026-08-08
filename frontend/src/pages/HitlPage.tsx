@@ -85,10 +85,8 @@ function toJsonString(
   }
 }
 
-export default function HitlPage() {
+function HitlPageDesktop() {
   const { t } = useTranslation()
-  const { isMobile } = useDevice()
-  if (isMobile) return <HitlMobile />
   const queryClient = useQueryClient()
   const [tab, setTab] = useState<HitlTab>('pending')
   const [comments, setComments] = useState<Record<string, string>>({})
@@ -398,4 +396,13 @@ export default function HitlPage() {
       )}
     </div>
   )
+}
+
+/**
+ * 入口组件：按设备分流（hooks 均位于 HitlPageDesktop 内，避免 early-return 后调用 hooks）。
+ */
+export default function HitlPage() {
+  const { isMobile } = useDevice()
+  if (isMobile) return <HitlMobile />
+  return <HitlPageDesktop />
 }

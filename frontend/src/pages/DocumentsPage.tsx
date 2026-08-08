@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -17,11 +17,9 @@ import { useDevice } from '../context/DeviceContext'
 import DocumentsMobile from './mobile/DocumentsMobile'
 import DocumentDetailMobile from './mobile/DocumentDetailMobile'
 
-export default function DocumentsPage() {
+function DocumentsPageDesktop() {
   const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
-  const { isMobile } = useDevice()
-  if (isMobile) return id ? <DocumentDetailMobile id={id} /> : <DocumentsMobile />
   const [documents, setDocuments] = useState<Document[]>([])
   const [selected, setSelected] = useState<Document | null>(null)
   const [loading, setLoading] = useState(false)
@@ -41,7 +39,7 @@ export default function DocumentsPage() {
     [t],
   )
 
-  const fetchDocuments = async (filterStatus: string) => {
+  const fetchDocuments = useCallback(async (filterStatus: string) => {
     setLoading(true)
     setError('')
     try {
@@ -54,11 +52,11 @@ export default function DocumentsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [t])
 
   useEffect(() => {
-    fetchDocuments(status)
-  }, [status])
+    void fetchDocuments(status)
+  }, [fetchDocuments, status])
 
   // URL 直连：带 id 时拉单条详情填入 selected，自动打开详情 Modal
   useEffect(() => {
@@ -265,4 +263,14 @@ export default function DocumentsPage() {
       {selected && <DocumentDetail document={selected} onClose={() => setSelected(null)} />}
     </div>
   )
+}
+
+/**
+ * 入口组件：按设备分流（hooks 均位于 DocumentsPageDesktop 内，避免 early-return 后调用 hooks）。
+ */
+export default function DocumentsPage() {
+  const { id } = useParams<{ id: string }>()
+  const { isMobile } = useDevice()
+  if (isMobile) return id ? <DocumentDetailMobile id={id} /> : <DocumentsMobile />
+  return <DocumentsPageDesktop />
 }

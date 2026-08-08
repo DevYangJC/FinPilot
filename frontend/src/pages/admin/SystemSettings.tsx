@@ -14,6 +14,7 @@ import {
   getHealthCheck,
   type SystemSettingsData,
   type HealthStatus,
+  type SettingsUpdatePayload,
 } from '../../api/settings.ts'
 import { adminApi } from '../../api/adminClient.ts'
 
@@ -120,7 +121,8 @@ export default function SystemSettings() {
   }, [settingsData, form])
 
   const updateMut = useMutation({
-    mutationFn: (payload: Record<string, unknown>) => updateSettings(payload as any),
+    mutationFn: (payload: Record<string, unknown>) =>
+      updateSettings(payload as SettingsUpdatePayload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['systemSettings'] })
       toast.success(t('toast.saved.title'), t('toast.saved.description'))

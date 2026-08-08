@@ -22,7 +22,6 @@ api_key 在数据库中以 base64 编码存储（沿用 crud.encode_api_key）�
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import SQLAlchemyError

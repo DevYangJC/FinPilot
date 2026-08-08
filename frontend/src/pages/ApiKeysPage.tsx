@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import Modal from '../components/ui/Modal.tsx'
 import ConfirmDialog from '../components/ui/ConfirmDialog.tsx'
@@ -29,7 +29,7 @@ export default function ApiKeysPage() {
   const [rotateTarget, setRotateTarget] = useState<ApiKey | null>(null)
   const [keyword, setKeyword] = useState('')
 
-  const fetchKeys = async () => {
+  const fetchKeys = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
@@ -42,11 +42,11 @@ export default function ApiKeysPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [t])
 
   useEffect(() => {
-    fetchKeys()
-  }, [])
+    void fetchKeys()
+  }, [fetchKeys])
 
   // 关键词过滤（客户端，按名称/权限匹配）
   const filteredKeys = useMemo(() => {
@@ -145,7 +145,7 @@ export default function ApiKeysPage() {
     navigator.clipboard?.writeText(text).then(() => {
       setCopiedId(id || 'plain')
       setTimeout(() => setCopiedId(null), 2000)
-    }).catch(() => {})
+    }).catch(() => { /* 剪贴板写入失败静默忽略 */ })
   }
 
   return (

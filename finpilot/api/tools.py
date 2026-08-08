@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -277,7 +276,6 @@ def tools_circuit_breakers(
     tenant_id = str(current_user.get("user_id", "default"))
     metrics = _tool_metrics_from_runtime(db, tenant_id)
     breakers: dict[str, dict[str, Any]] = {}
-    now = datetime.now(timezone.utc)
 
     for name, m in metrics.items():
         total = m.get("total_calls", 0)

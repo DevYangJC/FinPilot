@@ -60,7 +60,7 @@ export default function FactorMiningPage() {
 
   const mineMut = useMutation({
     mutationFn: async () => {
-      let financial_data: Array<Record<string, unknown>> = []
+      let financial_data: Array<Record<string, unknown>>
       try {
         const parsed = JSON.parse(financialDataText)
         if (!Array.isArray(parsed)) {
@@ -72,6 +72,7 @@ export default function FactorMiningPage() {
           t('errors.financialParseFailed', {
             message: e instanceof Error ? e.message : String(e),
           }),
+          { cause: e },
         )
       }
 
@@ -88,6 +89,7 @@ export default function FactorMiningPage() {
             t('errors.forwardReturnsParseFailed', {
               message: e instanceof Error ? e.message : String(e),
             }),
+            { cause: e },
           )
         }
       }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import DOMPurify from 'dompurify'
 import { api } from '../../api/client'
@@ -32,7 +32,7 @@ export default function SecurityMobile() {
   const [changePwNew, setChangePwNew] = useState('')
   const [changePwConfirm, setChangePwConfirm] = useState('')
 
-  const fetchStatus = async () => {
+  const fetchStatus = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
@@ -43,11 +43,11 @@ export default function SecurityMobile() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [t])
 
   useEffect(() => {
     void fetchStatus()
-  }, [])
+  }, [fetchStatus])
 
   const clearMessages = () => {
     setError('')

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import DOMPurify from 'dompurify'
 import Loading from '../components/ui/Loading.tsx'
@@ -11,10 +11,8 @@ import type { BackupCodesResponse, TwoFASetup, TwoFAStatus } from '../types/twoF
 import { useDevice } from '../context/DeviceContext'
 import SecurityMobile from './mobile/SecurityMobile'
 
-export default function SecurityPage() {
+function SecurityPageDesktop() {
   const { t } = useTranslation('security')
-  const { isMobile } = useDevice()
-  if (isMobile) return <SecurityMobile />
   const [status, setStatus] = useState<TwoFAStatus | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -33,7 +31,7 @@ export default function SecurityPage() {
   const [changePwNew, setChangePwNew] = useState('')
   const [changePwConfirm, setChangePwConfirm] = useState('')
 
-  const fetchStatus = async () => {
+  const fetchStatus = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
@@ -44,11 +42,11 @@ export default function SecurityPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [t])
 
   useEffect(() => {
-    fetchStatus()
-  }, [])
+    void fetchStatus()
+  }, [fetchStatus])
 
   const clearMessages = () => {
     setError('')
@@ -421,4 +419,13 @@ export default function SecurityPage() {
       />
     </div>
   )
+}
+
+/**
+ * 入口组件：按设备分流（hooks 均位于 SecurityPageDesktop 内，避免 early-return 后调用 hooks）。
+ */
+export default function SecurityPage() {
+  const { isMobile } = useDevice()
+  if (isMobile) return <SecurityMobile />
+  return <SecurityPageDesktop />
 }

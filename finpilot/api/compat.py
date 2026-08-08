@@ -273,6 +273,8 @@ def toggle_model_config(
     db.commit()
     db.refresh(m)
     p = db.get(LlmProvider, m.provider_id)
+    if not p:
+        raise HTTPException(status_code=404, detail=f"模型配置 {config_id} 不存在")
     return ok(_flatten_model_config(p, m), "已切换")
 
 
@@ -342,6 +344,8 @@ def set_default_model_config(
     db.commit()
     db.refresh(p)
     m = db.get(LlmModel, m_id)
+    if not m:
+        raise HTTPException(status_code=404, detail=f"模型配置 {config_id} 不存在")
     invalidate_cache()
     return ok(_flatten_model_config(p, m), "已设为默认")
 

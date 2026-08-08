@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import Loading from '../components/ui/Loading.tsx'
@@ -32,10 +32,8 @@ function toPendingApproval(report: Report): PendingApproval {
   }
 }
 
-export default function ApprovalsPage() {
+function ApprovalsPageDesktop() {
   const { t } = useTranslation()
-  const { isMobile } = useDevice()
-  if (isMobile) return <ApprovalsMobile />
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([])
   const [history, setHistory] = useState<ApprovalRecord[]>([])
   const [loading, setLoading] = useState(false)
@@ -45,7 +43,7 @@ export default function ApprovalsPage() {
   const [acting, setActing] = useState<Record<string, boolean>>({})
   const [keyword, setKeyword] = useState('')
 
-  const fetchPendingApprovals = async () => {
+  const fetchPendingApprovals = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
@@ -60,7 +58,7 @@ export default function ApprovalsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [t])
 
   const fetchHistory = async () => {
     setHistoryLoading(true)
@@ -79,9 +77,9 @@ export default function ApprovalsPage() {
   }
 
   useEffect(() => {
-    fetchPendingApprovals()
-    fetchHistory()
-  }, [])
+    void fetchPendingApprovals()
+    void fetchHistory()
+  }, [fetchPendingApprovals])
 
   // 关键词过滤（客户端，按报告标题匹配）
   const filteredApprovals = useMemo(() => {
@@ -287,4 +285,13 @@ export default function ApprovalsPage() {
       </div>
     </div>
   )
+}
+
+/**
+ * 入口组件：按设备分流（hooks 均位于 ApprovalsPageDesktop 内，避免 early-return 后调用 hooks）。
+ */
+export default function ApprovalsPage() {
+  const { isMobile } = useDevice()
+  if (isMobile) return <ApprovalsMobile />
+  return <ApprovalsPageDesktop />
 }

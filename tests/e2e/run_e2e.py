@@ -16,20 +16,16 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 import time
 import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
-import requests
 from playwright.sync_api import (
     BrowserContext,
     Page,
     TimeoutError as PWTimeout,
-    expect,
     sync_playwright,
 )
 
