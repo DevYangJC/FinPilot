@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { generateId } from '../utils/id'
+import { streamAgentChat } from '../api/streamChat'
 
 export interface ChatMessage {
   id: string
@@ -13,15 +14,6 @@ export interface ChatMessage {
   stopped?: boolean
 }
 
-interface SseEvent {
-  type: string
-  content?: string
-  message?: string
-  conversation_id?: string
-  thinking_time_ms?: number
-  payload?: Record<string, unknown>
-}
-
 export interface SendOptions {
   deepThink?: boolean
   useWeb?: boolean
@@ -29,7 +21,7 @@ export interface SendOptions {
 }
 
 /**
- * 移动端对话流式 Hook（与桌面 AgentChatPage 协议一致，但为移动端独立实现）：
+ * 移动端对话流式 Hook（与桌面 AgentChatPage 共享 api/streamChat 的 SSE 协议层）：
  * - POST {baseUrl}/agent/chat/stream，逐帧解析 SSE（data: 前缀，type 字段）
  * - 思考过程与回答分别累积，done 时补充 reactSteps/confidence
  * - 不依赖对话列表/URL 同步等桌面专属逻辑，保持轻量、可单测
@@ -88,49 +80,22 @@ export function useAgentChatStream() {
 
     const controller = new AbortController()
     abortRef.current = controller
-    const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
     try {
-      const res = await fetch(`${baseUrl}/agent/chat/stream`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
+      await streamAgentChat({
+        payload: {
           question: content,
           conversation_id: convIdRef.current,
           history: [],
           deep_think: options.deepThink ?? false,
           use_web: options.useWeb ?? false,
           files: options.files ?? [],
-        }),
+        },
         signal: controller.signal,
-      })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const reader = res.body?.getReader()
-      if (!reader) throw new Error('stream not readable')
-
-      const decoder = new TextDecoder()
-      let buffer = ''
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-        const lines = buffer.split('\n')
-        buffer = lines.pop() || ''
-        for (const line of lines) {
-          const trimmed = line.trim()
-          if (!trimmed.startsWith('data: ')) continue
-          const jsonStr = trimmed.slice(6)
-          if (jsonStr === '[DONE]') continue
-          let ev: SseEvent
-          try {
-            ev = JSON.parse(jsonStr)
-          } catch {
-            continue
-          }
+        onEvent: (ev) => {
           if (ev.type === 'error') {
             setError(ev.message || 'error')
-            continue
+            return
           }
           setMessages((prev) =>
             prev.map((m) => {
@@ -148,7 +113,7 @@ export function useAgentChatStream() {
                 default:
                   return m
               }
-            })
+            }),
           )
           if (ev.type === 'done' && ev.payload && typeof ev.payload === 'object') {
             const p = ev.payload as Record<string, unknown>
@@ -171,8 +136,8 @@ export function useAgentChatStream() {
               )
             }
           }
-        }
-      }
+        },
+      })
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message)
     } finally {

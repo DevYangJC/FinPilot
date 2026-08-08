@@ -16,7 +16,7 @@
 - IR (Information Ratio): 多期 IC 均值 / IC 标准差（真实 IR，仅在多期评估时有意义）
 - IC 胜率: 单期为同向截面配对比例；多期为 IC>0 的周期占比
 
-所有数学计算仅依赖 Python 标准库 (math / statistics)。
+统计计算使用 scipy（pearsonr / spearmanr / t 分布），替代手写实现。
 """
 
 from __future__ import annotations
@@ -25,6 +25,8 @@ import math
 import statistics
 from dataclasses import asdict, dataclass, field
 from typing import Any
+
+from scipy import stats as _stats
 
 from finpilot.shared.financial_utils import safe_float as _safe_float
 
@@ -55,138 +57,31 @@ class FactorResult:
 
 
 # ---------------------------------------------------------------------------
-# 纯数学工具：秩、Pearson、Spearman、t 分布 p-value
+# 统计工具（scipy 封装，保持旧函数名与返回语义：常量/不足样本返回 0.0）
 # ---------------------------------------------------------------------------
 
 
-def _rank_average(values: list[float]) -> list[float]:
-    """计算平均秩（ties 使用平均秩，与标准 Spearman 定义一致）.
-
-    Args:
-        values: 数值列表
-
-    Returns:
-        与输入等长的秩列表（1-based，ties 取平均）
-    """
-    n = len(values)
-    if n == 0:
-        return []
-    order = sorted(range(n), key=lambda i: values[i])
-    ranks = [0.0] * n
-    i = 0
-    while i < n:
-        j = i
-        # 找出所有与 values[order[i]] 相等的元素，区间 [i, j]
-        while j + 1 < n and values[order[j + 1]] == values[order[i]]:
-            j += 1
-        # 1-based 秩：位置 i..j 对应秩 i+1..j+1，平均秩 = (i+1 + j+1) / 2
-        avg = (i + 1 + j + 1) / 2.0
-        for k in range(i, j + 1):
-            ranks[order[k]] = avg
-        i = j + 1
-    return ranks
-
-
 def _pearson(x: list[float], y: list[float]) -> float:
-    """计算 Pearson 相关系数.
-
-    用于含 ties 时的 Spearman（对秩做 Pearson）以及因子间相关性。
-    """
-    n = len(x)
-    if n == 0:
+    """Pearson 相关系数（scipy.stats.pearsonr）。"""
+    if len(x) < 2 or len(x) != len(y) or len(set(x)) < 2 or len(set(y)) < 2:
         return 0.0
-    mx = sum(x) / n
-    my = sum(y) / n
-    sxy = sum((x[i] - mx) * (y[i] - my) for i in range(n))
-    sxx = sum((x[i] - mx) ** 2 for i in range(n))
-    syy = sum((y[i] - my) ** 2 for i in range(n))
-    denom = math.sqrt(sxx * syy)
-    if denom == 0.0:
-        return 0.0
-    return sxy / denom
-
-
-def _betacf(a: float, b: float, x: float) -> float:
-    """不完全 Beta 函数的连分式展开（Numerical Recipes 实现）."""
-    MAXIT = 200
-    EPS = 3.0e-7
-    FPMIN = 1.0e-30
-    qab = a + b
-    qap = a + 1.0
-    qam = a - 1.0
-    c = 1.0
-    d = 1.0 - qab * x / qap
-    if abs(d) < FPMIN:
-        d = FPMIN
-    d = 1.0 / d
-    h = d
-    for m in range(1, MAXIT + 1):
-        m2 = 2 * m
-        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
-        d = 1.0 + aa * d
-        if abs(d) < FPMIN:
-            d = FPMIN
-        c = 1.0 + aa / c
-        if abs(c) < FPMIN:
-            c = FPMIN
-        d = 1.0 / d
-        h *= d * c
-        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
-        d = 1.0 + aa * d
-        if abs(d) < FPMIN:
-            d = FPMIN
-        c = 1.0 + aa / c
-        if abs(c) < FPMIN:
-            c = FPMIN
-        d = 1.0 / d
-        delta = d * c
-        h *= delta
-        if abs(delta - 1.0) < EPS:
-            break
-    return h
-
-
-def _betai(a: float, b: float, x: float) -> float:
-    """正则化不完全 Beta 函数 I_x(a, b)."""
-    if x <= 0.0:
-        return 0.0
-    if x >= 1.0:
-        return 1.0
-    lbeta = math.lgamma(a) + math.lgamma(b) - math.lgamma(a + b)
-    bt = math.exp(a * math.log(x) + b * math.log(1.0 - x) - lbeta)
-    if x < (a + 1.0) / (a + b + 2.0):
-        return bt * _betacf(a, b, x) / a
-    return 1.0 - bt * _betacf(b, a, 1.0 - x) / b
+    r = _stats.pearsonr(x, y)[0]
+    return 0.0 if not math.isfinite(r) else float(r)
 
 
 def _t_sf_two_tailed(t: float, df: float) -> float:
-    """Student t 分布的双尾 p-value.
-
-    p = I_x(df/2, 1/2)，其中 x = df / (df + t^2)。
-    df <= 0 时返回 1.0（自由度不足，不拒绝原假设）。
-    """
+    """Student t 分布的双尾 p-value（scipy.stats.t.sf）。df <= 0 时返回 1.0。"""
     if df <= 0:
         return 1.0
-    if t == 0:
-        return 1.0
-    x = df / (df + t * t)
-    return _betai(df / 2.0, 0.5, x)
+    return float(_stats.t.sf(abs(t), df) * 2.0)
 
 
 def _spearman_from_lists(fvals: list[float], rvals: list[float]) -> float:
-    """对两个等长数值列表计算 Spearman 秩相关（含 ties 处理）.
-
-    - 无 ties 时使用经典公式：ic = 1 - 6*Σd² / (n*(n²-1))
-    - 存在 ties 时退化为对秩做 Pearson 相关（更准确）
-    """
-    n = len(fvals)
-    franks = _rank_average(fvals)
-    rranks = _rank_average(rvals)
-    has_ties = len(set(fvals)) < n or len(set(rvals)) < n
-    if has_ties:
-        return _pearson(franks, rranks)
-    d_squared = sum((franks[i] - rranks[i]) ** 2 for i in range(n))
-    return 1.0 - (6.0 * d_squared) / (n * (n * n - 1))
+    """Spearman 秩相关（含 ties 处理，scipy.stats.spearmanr）。"""
+    if len(fvals) < 2 or len(fvals) != len(rvals) or len(set(fvals)) < 2 or len(set(rvals)) < 2:
+        return 0.0
+    r = _stats.spearmanr(fvals, rvals)[0]
+    return 0.0 if not math.isfinite(r) else float(r)
 
 
 # ---------------------------------------------------------------------------

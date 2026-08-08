@@ -16,10 +16,11 @@ import enResource from '../i18n/locales/en/agent-chat.json'
 import { generateId } from '../utils/id'
 import { getConversation, type ConversationMessage } from '../api/conversations'
 import { api } from '../api/client'
+import { streamAgentChat } from '../api/streamChat'
 import { ICONS } from '../components/ui/Icons'
 import ReasoningChain from '../components/ReasoningChain'
 import MarkdownRenderer from '../components/MarkdownRenderer'
-import { FetchError, getErrorLevel, getErrorLevelLabel, getErrorMessage, type ErrorLevel } from '../utils/errors'
+import { getErrorLevel, getErrorLevelLabel, getErrorMessage, type ErrorLevel } from '../utils/errors'
 import { parseSlashCommand, renderHelpForRole, type SlashCommand } from '../utils/slashCommands'
 import { useAuthStore } from '../stores/authStore'
 import SlashCommandPalette from '../components/SlashCommandPalette'
@@ -67,16 +68,6 @@ interface UploadedFile {
   size: number
   type: string
   base64?: string
-}
-
-interface SseEvent {
-  type: 'start' | 'thinking_token' | 'answer_token' | 'done' | 'error'
-  content?: string
-  question?: string
-  conversation_id?: string
-  thinking_time_ms?: number
-  message?: string
-  payload?: unknown
 }
 
 /* ------------------------------------------------------------------ */
@@ -300,16 +291,12 @@ const ChatMessageRow = memo(function ChatMessageRow({
   )
 })
 
-export default function AgentChatPage() {
+function AgentChatDesktop() {
   const { t } = useTranslation('agentChat')
   const location = useLocation()
   const params = new URLSearchParams(location.search)
   const initialQuestion = params.get('question') || ''
   const cidFromUrl = params.get('cid') || ''
-
-  // 移动端走独立的全屏对话组件（与桌面侧栏对话完全分离，桌面逻辑零改动）
-  const { isMobile } = useDevice()
-  if (isMobile) return <AgentChatMobile />
 
   const [messages, setMessages] = useState<Message[]>([])
   const [conversationId, setConversationId] = useState<string | null>(cidFromUrl || null)
@@ -524,12 +511,8 @@ export default function AgentChatPage() {
       abortControllerRef.current = controller
 
       try {
-        const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1'
-        const response = await fetch(`${baseUrl}/agent/chat/stream`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
+        await streamAgentChat({
+          payload: {
             question: refinement ? `${refinement}: ${trimmed}` : trimmed,
             conversation_id: conversationId,
             history,
@@ -542,123 +525,80 @@ export default function AgentChatPage() {
               base64: f.base64,
             })),
             model: activeModel.id,
-          }),
+          },
           signal: controller.signal,
-        })
+          onEvent: (event) => {
+            setMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== answerMessageId) return m
 
-        if (!response.ok) {
-          const text = await response.text()
-          throw new FetchError({
-            status: response.status,
-            url: response.url || `${baseUrl}/agent/chat/stream`,
-            method: 'POST',
-            bodyText: text,
-            message: text || `HTTP ${response.status}`,
-          })
-        }
+                switch (event.type) {
+                  case 'start':
+                    // 提取后端分配的 conversation_id 并同步到 URL，
+                    // 使刷新/分享链接可恢复当前会话（此前为 no-op 导致会话丢失）
+                    if (event.conversation_id) {
+                      setConversationId(event.conversation_id)
+                      const url = new URL(window.location.href)
+                      url.searchParams.set('cid', event.conversation_id)
+                      window.history.replaceState({}, '', url.toString())
+                    }
+                    return m
 
-        const reader = response.body?.getReader()
-        if (!reader) {
-          throw new FetchError({
-            url: `${baseUrl}/agent/chat/stream`,
-            method: 'POST',
-            message: t('errors.streamBodyNotReadable'),
-          })
-        }
+                  case 'thinking_token':
+                    return { ...m, thinking: (m.thinking || '') + (event.content || '') }
 
-        const decoder = new TextDecoder()
-        let buffer = ''
+                  case 'answer_token':
+                    return { ...m, content: m.content + (event.content || '') }
 
-        while (true) {
-          const { done, value } = await reader.read()
-          if (done) break
+                  case 'done':
+                    return {
+                      ...m,
+                      thinkingTimeMs: event.thinking_time_ms,
+                      thinkingExpanded: false,
+                    }
 
-          buffer += decoder.decode(value, { stream: true })
-          const lines = buffer.split('\n')
-          buffer = lines.pop() || ''
+                  case 'error':
+                    setError(event.message || t('errors.unknown'))
+                    // 后端主动通过 SSE 上报的错误通常属于服务端错误
+                    setErrorLevel('server')
+                    return m
 
-          for (const line of lines) {
-            const trimmedLine = line.trim()
-            if (!trimmedLine.startsWith('data: ')) continue
-            const jsonStr = trimmedLine.slice(6)
-            if (jsonStr === '[DONE]') continue
+                  default:
+                    return m
+                }
+              }),
+            )
 
-            try {
-              const event: SseEvent = JSON.parse(jsonStr)
-              setMessages((prev) =>
-                prev.map((m) => {
-                  if (m.id !== answerMessageId) return m
-
-                  switch (event.type) {
-                    case 'start':
-                      // 提取后端分配的 conversation_id 并同步到 URL，
-                      // 使刷新/分享链接可恢复当前会话（此前为 no-op 导致会话丢失）
-                      if (event.conversation_id) {
-                        setConversationId(event.conversation_id)
-                        const url = new URL(window.location.href)
-                        url.searchParams.set('cid', event.conversation_id)
-                        window.history.replaceState({}, '', url.toString())
-                      }
-                      return m
-
-                    case 'thinking_token':
-                      return { ...m, thinking: (m.thinking || '') + (event.content || '') }
-
-                    case 'answer_token':
-                      return { ...m, content: m.content + (event.content || '') }
-
-                    case 'done':
-                      return {
-                        ...m,
-                        thinkingTimeMs: event.thinking_time_ms,
-                        thinkingExpanded: false,
-                      }
-
-                    case 'error':
-                      setError(event.message || t('errors.unknown'))
-                      // 后端主动通过 SSE 上报的错误通常属于服务端错误
-                      setErrorLevel('server')
-                      return m
-
-                    default:
-                      return m
-                  }
-                }),
-              )
-
-              if (event.type === 'done') {
-                setStreamingMessageId(null)
-                // Parse reasoning chain and confidence from done payload
-                if (event.payload && typeof event.payload === 'object') {
-                  const payload = event.payload as Record<string, unknown>
-                  const reactSteps = payload.react_steps as Array<Record<string, unknown>> | undefined
-                  const confidence = typeof payload.confidence === 'number' ? payload.confidence : undefined
-                  if (reactSteps || confidence != null) {
-                    const targetId = answerMessageId
-                    setMessages((prev) =>
-                      prev.map((m) => {
-                        if (m.id === targetId) {
-                          return {
-                            ...m,
-                            reactSteps: reactSteps || m.reactSteps,
-                            confidence: confidence ?? m.confidence,
-                          }
+            if (event.type === 'done') {
+              setStreamingMessageId(null)
+              // Parse reasoning chain and confidence from done payload
+              if (event.payload && typeof event.payload === 'object') {
+                const payload = event.payload as Record<string, unknown>
+                const reactSteps = payload.react_steps as Array<Record<string, unknown>> | undefined
+                const confidence = typeof payload.confidence === 'number' ? payload.confidence : undefined
+                if (reactSteps || confidence != null) {
+                  const targetId = answerMessageId
+                  setMessages((prev) =>
+                    prev.map((m) => {
+                      if (m.id === targetId) {
+                        return {
+                          ...m,
+                          reactSteps: reactSteps || m.reactSteps,
+                          confidence: confidence ?? m.confidence,
                         }
-                        return m
-                      }),
-                    )
-                  }
+                      }
+                      return m
+                    }),
+                  )
                 }
               }
-
-              if (event.type === 'error') {
-                setStreamingMessageId(null)
-              }
-            } catch {
-              // skip malformed JSON lines
             }
-          }
-        }
+
+            if (event.type === 'error') {
+              setStreamingMessageId(null)
+            }
+          },
+        })
       } catch (err: unknown) {
         if (err instanceof DOMException && err.name === 'AbortError') {
           // user aborted — keep partial content，标记该消息为已中断
@@ -1251,4 +1191,14 @@ export default function AgentChatPage() {
       </div>
     </div>
   )
+}
+
+/**
+ * 入口组件：按设备分流。移动端走独立全屏组件；桌面逻辑在 AgentChatDesktop
+ * （hooks 全部位于子组件内，避免 early-return 后调用 hooks 违反 rules-of-hooks）。
+ */
+export default function AgentChatPage() {
+  const { isMobile } = useDevice()
+  if (isMobile) return <AgentChatMobile />
+  return <AgentChatDesktop />
 }

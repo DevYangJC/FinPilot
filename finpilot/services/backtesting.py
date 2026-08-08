@@ -26,7 +26,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from finpilot.shared.financial_utils import mean as _mean
+from finpilot.shared.financial_utils import mean as _mean, std_dev as _std_dev
 
 # 年化交易日数（向后兼容的默认值）
 _TRADING_DAYS = 252
@@ -285,21 +285,23 @@ def generate_signals(config: BacktestConfig, prices: list[float]) -> list[int]:
 
 
 def _pop_variance(values: list[float], mean_val: float | None = None) -> float:
-    """总体方差."""
+    """总体方差（复用 shared.std_dev，总体标准差平方）。"""
     if not values:
         return 0.0
-    if mean_val is None:
-        mean_val = _mean(values)
-    return sum((x - mean_val) ** 2 for x in values) / len(values)
+    if mean_val is not None:
+        # 调用方已预计算均值时直接遍历，避免二次求均值
+        return sum((x - mean_val) ** 2 for x in values) / len(values)
+    return float(_std_dev(values) or 0.0) ** 2
 
 
 def _sample_std(values: list[float]) -> float:
-    """样本标准差（ddof=1），数据少于 2 个返回 0."""
-    n = len(values)
-    if n < 2:
+    """样本标准差（ddof=1），数据少于 2 个返回 0（复用 shared.std_dev）。
+
+    注意必须保留 n<2 分支：numpy 对单元素 ddof=1 的 std 返回 nan 而非 0。
+    """
+    if len(values) < 2:
         return 0.0
-    m = _mean(values)
-    return math.sqrt(sum((x - m) ** 2 for x in values) / (n - 1))
+    return float(_std_dev(values, ddof=1) or 0.0)
 
 
 def _covariance(x: list[float], y: list[float]) -> float:
