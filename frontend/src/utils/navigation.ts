@@ -55,6 +55,11 @@ export const NAV_SECTIONS: NavSection[] = [
         isHome: true,
       },
       {
+        path: '/department',
+        labelKey: 'menu:items.department',
+        icon: 'dashboard',
+      },
+      {
         path: '/conversations',
         labelKey: 'menu:items.conversations',
         icon: 'copy',

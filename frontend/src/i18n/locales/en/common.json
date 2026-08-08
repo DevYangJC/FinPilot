@@ -902,5 +902,20 @@
       "unknown": "Error"
     }
   },
-  "appSlogan": "Virtual Finance Department"
+  "appSlogan": "Virtual Finance Department",
+  "department": {
+    "title": "Finance Department",
+    "subtitle": "Your virtual finance department — assign a task in one sentence, the department works and reports",
+    "team": "Team",
+    "quickTasks": "Quick tasks",
+    "status": "Department status",
+    "journalCount": "Posted journals",
+    "closed": "Closed",
+    "open": "Open",
+    "recentJournals": "Recent journals",
+    "journalNumber": "No.",
+    "entryDate": "Date",
+    "description": "Description",
+    "amount": "Amount"
+  }
 }

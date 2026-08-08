@@ -48,7 +48,8 @@
     "system": "System",
     "adminOverview": "Admin Overview",
     "settings": "System Settings",
-    "security": "Security"
+    "security": "Security",
+    "department": "Finance Dept"
   },
   "actions": {
     "toggleMenu": "Open menu",

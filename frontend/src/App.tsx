@@ -18,6 +18,7 @@ const ReportsPage = lazy(() => import('./pages/ReportsPage.tsx'))
 const DocumentsPage = lazy(() => import('./pages/DocumentsPage.tsx'))
 const AuditPage = lazy(() => import('./pages/AuditPage.tsx'))
 const AgentChatPage = lazy(() => import('./pages/AgentChatPage.tsx'))
+const DepartmentPage = lazy(() => import('./pages/DepartmentPage.tsx'))
 const ConversationsPage = lazy(() => import('./pages/ConversationsPage.tsx'))
 const QueriesPage = lazy(() => import('./pages/QueriesPage.tsx'))
 const KpiDashboardPage = lazy(() => import('./pages/KpiDashboardPage.tsx'))
@@ -162,6 +163,14 @@ function App() {
             element={
               <PrivateRoute>
                 <AgentChatPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/department"
+            element={
+              <PrivateRoute>
+                <DepartmentPage />
               </PrivateRoute>
             }
           />

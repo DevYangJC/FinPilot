@@ -902,5 +902,20 @@
       "unknown": "错误"
     }
   },
-  "appSlogan": "虚拟财务部门"
+  "appSlogan": "虚拟财务部门",
+  "department": {
+    "title": "财务部门工作台",
+    "subtitle": "你的虚拟财务部门 —— 一句话下达任务，部门自动分工完成并汇报",
+    "team": "部门成员",
+    "quickTasks": "快捷任务",
+    "status": "部门状态",
+    "journalCount": "已过账凭证",
+    "closed": "已结账",
+    "open": "开放中",
+    "recentJournals": "最近凭证",
+    "journalNumber": "凭证号",
+    "entryDate": "日期",
+    "description": "摘要",
+    "amount": "金额"
+  }
 }

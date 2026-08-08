@@ -6804,3 +6804,20 @@ code, pre, .code-block, .query-sql {
   font-weight: 600;
   color: var(--color-text-secondary);
 }
+
+/* 财务部门工作台 */
+.dept-section { margin: 1.25rem 0; }
+.dept-section h2 { font-size: 1rem; margin-bottom: 0.6rem; }
+.dept-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; }
+.dept-role-card { border: 1px solid var(--color-border,#3a3f4b); border-radius: 10px; padding: 0.75rem; background: rgba(127,127,127,0.05); }
+.dept-role-name { font-weight: 700; margin-bottom: 0.25rem; }
+.dept-role-goal { font-size: 0.8rem; color: var(--color-text-muted,#9aa); margin-bottom: 0.5rem; }
+.dept-role-tools { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.dept-tool-chip { font-size: 0.7rem; padding: 1px 8px; border-radius: 999px; background: rgba(59,130,246,0.15); color: var(--color-primary,#3b82f6); }
+.dept-quick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.6rem; }
+.dept-quick-btn { padding: 0.6rem 0.9rem; border: 1px solid var(--color-border,#3a3f4b); border-radius: 10px; background: none; color: var(--color-text); cursor: pointer; text-align: left; font-size: 0.85rem; transition: all .15s ease; }
+.dept-quick-btn:hover { background: rgba(59,130,246,0.1); border-color: var(--color-primary,#3b82f6); }
+.dept-status-grid { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.dept-stat { min-width: 110px; border: 1px solid var(--color-border,#3a3f4b); border-radius: 10px; padding: 0.6rem 0.9rem; }
+.dept-stat-value { font-size: 1.2rem; font-weight: 700; }
+.dept-stat-label { font-size: 0.75rem; color: var(--color-text-muted,#9aa); }

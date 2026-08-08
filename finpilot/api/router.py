@@ -89,6 +89,8 @@ _EXTENSION_ROUTERS: list[tuple[str, str]] = [
     (".hitl", "router"),
     # 虚拟财务部门：账务核算层（凭证/期间/总账/试算）
     (".accounting", "router"),
+    # 虚拟财务部门：部门工作台概览
+    (".department", "router"),
     (".eval", "router"),
     (".prompt_ab_tests", "router"),
     (".prompt_few_shot", "router"),

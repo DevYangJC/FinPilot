@@ -91,7 +91,9 @@ def test_rule_route_no_llm_degrades_gracefully(db):
 
 
 def test_department_roles_cover_core_functions():
-    assert set(DEPARTMENT_ROLES.keys()) == {"accounting", "analyst", "document", "risk"}
+    assert set(DEPARTMENT_ROLES.keys()) == {
+        "accounting", "analyst", "document", "risk", "tax", "treasury", "cost", "data",
+    }
     # 每个职能至少绑定一个现有工具
     from finpilot.agent.tool_registry import tool_registry
 

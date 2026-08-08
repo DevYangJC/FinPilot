@@ -48,7 +48,8 @@
     "system": "系统",
     "adminOverview": "管理概览",
     "settings": "系统设置",
-    "security": "安全中心"
+    "security": "安全中心",
+    "department": "财务部门"
   },
   "actions": {
     "toggleMenu": "打开菜单",

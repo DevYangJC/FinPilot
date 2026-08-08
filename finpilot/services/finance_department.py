@@ -40,6 +40,26 @@ DEPARTMENT_ROLES: dict[str, dict[str, Any]] = {
         "goal": "负责财务风险识别与异常提示",
         "tools": ["assess_risk"],
     },
+    "tax": {
+        "role": "税务专员",
+        "goal": "负责增值税/附加税/企业所得税测算",
+        "tools": ["run_tax_calculation"],
+    },
+    "treasury": {
+        "role": "资金专员",
+        "goal": "负责现金头寸与现金流预测",
+        "tools": ["run_cash_analysis"],
+    },
+    "cost": {
+        "role": "管理会计",
+        "goal": "负责费用归集与成本分析",
+        "tools": ["run_cost_analysis"],
+    },
+    "data": {
+        "role": "数据专员",
+        "goal": "负责行情查询与凭证智能录入",
+        "tools": ["market_quote", "record_voucher_text"],
+    },
 }
 
 # 规则路由：任务关键词 → 需要执行的职能（按顺序）
@@ -51,6 +71,10 @@ _ROUTE_RULES: list[tuple[tuple[str, ...], list[str]]] = [
     (("估值", "值多少", "值多少钱", "合理估值", "折现"), ["analyst"]),
     (("风险", "异常", "大额", "危险", "可疑"), ["risk", "analyst"]),
     (("文档", "报告", "上传", "PDF", "Excel", "excel", "pdf"), ["document"]),
+    (("税", "增值税", "所得税", "附加税", "税负"), ["tax"]),
+    (("现金流", "现金预测", "资金预测", "够不够"), ["treasury", "accounting"]),
+    (("费用", "成本", "花了多少", "开销"), ["cost"]),
+    (("行情", "股价", "今天涨", "股票"), ["data"]),
     (("查", "多少", "趋势", "同比", "环比", "报表", "收入", "利润"), ["analyst"]),
 ]
 

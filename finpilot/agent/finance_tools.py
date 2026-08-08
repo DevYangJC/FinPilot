@@ -191,3 +191,126 @@ def run_finance_department(ctx: ToolContext, **kwargs: Any) -> dict:
         use_crew=bool(kwargs.get("use_crew", True)),
     )
     return result
+
+
+@tool_registry.register(
+    name="run_tax_calculation",
+    description=(
+        "税务测算：输入销售额与利润，计算增值税（销项）、附加税、企业所得税，"
+        "返回税负汇总。用于'要交多少税''税负测算'等问题。"
+    ),
+    parameters_schema={
+        "sales_amount": "float,必填,销售额（不含税）",
+        "profit": "float,必填,应纳税所得额/利润",
+        "vat_rate": "float,可选,增值税率（默认 0.13）",
+    },
+    tags=["tax"],
+)
+def run_tax_calculation(ctx: ToolContext, **kwargs: Any) -> dict:
+    from finpilot.services.taxation import compute_tax_bundle
+
+    sales = kwargs.get("sales_amount")
+    profit = kwargs.get("profit")
+    if sales is None or profit is None:
+        return {"error": "缺少 sales_amount 或 profit"}
+    return compute_tax_bundle(float(sales), float(profit), float(kwargs.get("vat_rate") or 0.13))
+
+
+@tool_registry.register(
+    name="run_cash_analysis",
+    description=(
+        "资金分析：现金头寸（银行存款+应收-应付）与未来现金流预测（应收应付到期），"
+        "用于'现金够不够''现金流预测''资金紧张吗'等问题。"
+    ),
+    parameters_schema={"days": "int,可选,预测天数（默认 30）"},
+    tags=["treasury"],
+)
+def run_cash_analysis(ctx: ToolContext, **kwargs: Any) -> dict:
+    from finpilot.services.treasury import cash_forecast, cash_position
+
+    if ctx.db is None:
+        return {"error": "无数据库会话"}
+    pos = cash_position(ctx.db, ctx.tenant_id)
+    forecast = cash_forecast(ctx.db, ctx.tenant_id, int(kwargs.get("days") or 30))
+    return {"position": pos, "forecast": forecast}
+
+
+@tool_registry.register(
+    name="run_cost_analysis",
+    description=(
+        "成本分析：按费用科目归集发生额（销售/管理/财务费用等），用于"
+        "'这个月花了多少''费用明细''成本分析'等问题。"
+    ),
+    parameters_schema={"period_id": "int,可选,会计期间 ID（不传则全量）"},
+    tags=["cost", "management"],
+)
+def run_cost_analysis(ctx: ToolContext, **kwargs: Any) -> dict:
+    from finpilot.services.cost import cost_summary
+
+    if ctx.db is None:
+        return {"error": "无数据库会话"}
+    period_id = kwargs.get("period_id")
+    return cost_summary(ctx.db, ctx.tenant_id, int(period_id) if period_id else None)
+
+
+@tool_registry.register(
+    name="record_voucher_text",
+    description=(
+        "口述记账：把老板的自然语言记账描述解析为分录并过账，"
+        "如'借银行存款 5000 贷主营业务收入 5000'。"
+    ),
+    parameters_schema={"text": "str,必填,记账描述（借科目 金额 贷科目 金额）", "description": "str,可选,凭证摘要"},
+    tags=["accounting", "bookkeeping"],
+)
+def record_voucher_text(ctx: ToolContext, **kwargs: Any) -> dict:
+    from finpilot.services.voucher_parser import parse_voucher_text
+
+    text = kwargs.get("text") or ""
+    if not text:
+        return {"error": "缺少参数: text"}
+    if ctx.db is None:
+        return {"error": "无数据库会话"}
+    parsed = parse_voucher_text(ctx.db, ctx.tenant_id, text)
+    if "error" in parsed:
+        return parsed
+    # 转 account_id 结构过账
+    lines = [
+        {k: v for k, v in ln.items() if k != "account_code"}
+        for ln in parsed["lines"]
+    ]
+    return post_journal(ctx, lines=lines, description=kwargs.get("description") or "口述记账")
+
+
+@tool_registry.register(
+    name="market_quote",
+    description=(
+        "行情查询：查询股票/指数实时价、涨跌幅（yfinance 数据源），"
+        "用于'看看股价''XX 今天行情'等问题。需网络可用。"
+    ),
+    parameters_schema={"symbol": "str,必填,证券代码（如 600519.SS / AAPL / 000001.SZ）"},
+    tags=["market", "data"],
+)
+def market_quote(ctx: ToolContext, **kwargs: Any) -> dict:
+    symbol = (kwargs.get("symbol") or "").strip()
+    if not symbol:
+        return {"error": "缺少参数: symbol"}
+    try:
+        import yfinance as yf
+
+        ticker = yf.Ticker(symbol)
+        hist = ticker.history(period="5d")
+        if hist.empty:
+            return {"error": f"未获取到 {symbol} 的行情数据，请检查代码或网络"}
+        last = hist.iloc[-1]
+        prev = hist.iloc[-2] if len(hist) >= 2 else last
+        change = (last["Close"] - prev["Close"]) / prev["Close"] * 100 if prev["Close"] else 0.0
+        return {
+            "symbol": symbol,
+            "price": round(float(last["Close"]), 2),
+            "change_pct": round(float(change), 2),
+            "volume": int(last["Volume"]),
+            "date": str(last.name.date()),
+            "source": "yfinance",
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {"error": f"行情获取失败：{exc}"}
