@@ -14,7 +14,7 @@ from __future__ import annotations
 import urllib.parse
 from datetime import datetime
 try:
-    from datetime import UTC
+    from datetime import UTC  # type: ignore[attr-defined]  # 3.10 无此成员，走 except 分支
 except ImportError:  # Python 3.10 lacks datetime.UTC; use timezone.utc
     from datetime import timezone
     UTC = timezone.utc
@@ -105,7 +105,7 @@ def run_subscription_once(
     # 事务段 2：生成报告内容（复用 reports.py 逻辑）
     warnings: list[str] = []
     try:
-        _generate_report_content(report.id, sub.tenant_id)
+        _generate_report_content(report.id, sub.tenant_id or "")
         db.refresh(report)
     except Exception as exc:  # noqa: BLE001
         # 生成失败：标记 Report 失败并抛出，让 scheduler 记录 last_error

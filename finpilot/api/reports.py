@@ -15,7 +15,7 @@ FinPilot equity 研报管线（保留兼容，前端不直接调用）：
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse, HTMLResponse
@@ -289,8 +289,9 @@ def _generate_report_content(report_id: int, tenant_id: str) -> None:
                 for metric, names in _METRIC_MAP.items():
                     value = None
                     for name in names:
-                        if name in acct_by_name and acct_by_name[name] is not None:
-                            value = float(acct_by_name[name])
+                        val = acct_by_name.get(name)
+                        if val is not None:
+                            value = float(val)
                             break
                     if value is not None:
                         sections.append({
@@ -397,18 +398,21 @@ def export_pdf_report(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db_session),
     _perm: dict = Depends(require_permission(Permission.VIEW_FINANCIALS)),
-) -> dict[str, Any]:
+) -> FileResponse:
     """导出三表 PDF（balance_sheet / income_statement / cash_flow）。"""
     import os
     import tempfile
-    from fastapi.responses import FileResponse
 
     tenant_id = tenant_of(current_user)
-    model_cls = {
-        "balance_sheet": BalanceSheet,
-        "income_statement": IncomeStatement,
-        "cash_flow": CashFlowStatement,
-    }[report_type]
+    # 三个报表模型均有 tenant_id / period_end 列，动态选择其一
+    model_cls = cast(
+        type[BalanceSheet] | type[IncomeStatement] | type[CashFlowStatement],
+        {
+            "balance_sheet": BalanceSheet,
+            "income_statement": IncomeStatement,
+            "cash_flow": CashFlowStatement,
+        }[report_type],
+    )
     fn_map = {
         "balance_sheet": export_balance_sheet,
         "income_statement": export_income_statement,

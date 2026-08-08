@@ -96,7 +96,7 @@ async def compute_ratios_from_db():
         from finpilot.database.models import JournalEntry
         from sqlalchemy import func
     except ImportError as e:
-        raise HTTPException(status_code=500, detail=f"数据库模块不可用: {e}")
+        raise HTTPException(status_code=500, detail=f"数据库模块不可用: {e}") from e
 
     db = SessionLocal()
     try:
@@ -123,6 +123,6 @@ async def compute_ratios_from_db():
         results = engine.compute_from_dict(data)
         return _ok([_ratio_to_dict(r) for r in results])
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"计算失败: {exc}")
+        raise HTTPException(status_code=500, detail=f"计算失败: {exc}") from exc
     finally:
         db.close()

@@ -12,7 +12,7 @@ import hashlib
 import secrets
 from datetime import datetime
 try:
-    from datetime import UTC
+    from datetime import UTC  # type: ignore[attr-defined]  # 3.10 无此成员，走 except 分支
 except ImportError:  # Python 3.10 lacks datetime.UTC; use timezone.utc
     from datetime import timezone
     UTC = timezone.utc
@@ -137,11 +137,11 @@ def create_api_key(
     if expires_raw:
         try:
             expires_at = datetime.fromisoformat(str(expires_raw).replace("Z", "+00:00"))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as err:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="expires_at 格式无效，需 ISO 8601",
-            )
+            ) from err
 
     user_id = current_user.get("user_id")
     tenant_id = f"user_{user_id}" if user_id is not None else "default"

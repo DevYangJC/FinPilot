@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 try:
-    from datetime import UTC
+    from datetime import UTC  # type: ignore[attr-defined]  # 3.10 无此成员，走 except 分支
 except ImportError:  # Python 3.10 lacks datetime.UTC; use timezone.utc
     from datetime import timezone
     UTC = timezone.utc
@@ -106,13 +106,13 @@ def create_ab_test(
     variant_b_id = payload.get("variant_b_id")
     # 转 int（前端可能传字符串）
     try:
-        variant_a_id = int(variant_a_id) if variant_a_id not in (None, "") else None
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="variant_a_id 无效")
+        variant_a_id = int(variant_a_id) if isinstance(variant_a_id, (int, str)) and variant_a_id not in (None, "") else None
+    except (TypeError, ValueError) as err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="variant_a_id 无效") from err
     try:
-        variant_b_id = int(variant_b_id) if variant_b_id not in (None, "") else None
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="variant_b_id 无效")
+        variant_b_id = int(variant_b_id) if isinstance(variant_b_id, (int, str)) and variant_b_id not in (None, "") else None
+    except (TypeError, ValueError) as err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="variant_b_id 无效") from err
 
     _validate_variants(db, variant_a_id, variant_b_id)
 
@@ -236,8 +236,8 @@ def submit_feedback(
     score = payload.get("score")
     try:
         score_val = float(score) if score is not None else None
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="score 无效")
+    except (TypeError, ValueError) as err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="score 无效") from err
 
     # 简单映射：thumbs_up → "thumbs_up"
     feedback = payload.get("feedback")

@@ -156,7 +156,7 @@ def extract_parameters(
 
 def _extract_by_rule(question: str, intent: str) -> dict:
     """基于正则的参数抽取"""
-    params = {
+    params: dict[str, str | None] = {
         "title": None,
         "report_type": None,
         "year": None,

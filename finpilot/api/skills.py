@@ -33,20 +33,21 @@ SKILL_CATEGORIES = [
 
 
 def _model_to_response(s: Skill) -> SkillResponse:
+    # ORM 字段类型与前端契约（str）不一致，统一在此转换
     return SkillResponse(
-        id=s.id,
+        id=str(s.id),
         tenant_id=s.tenant_id,
         name=s.name,
         display_name=s.display_name,
         description=s.description,
-        category=s.category,
-        prompt_id=s.prompt_id,
+        category=s.category or "",
+        prompt_id=str(s.prompt_id) if s.prompt_id is not None else None,
         system_prompt_override=s.system_prompt_override,
         is_active=s.is_active,
         icon=s.icon,
         tool_ids=s.tool_ids or [],
-        created_at=s.created_at,
-        updated_at=s.updated_at,
+        created_at=s.created_at.isoformat() if s.created_at else None,
+        updated_at=s.updated_at.isoformat() if s.updated_at else None,
     )
 
 

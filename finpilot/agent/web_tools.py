@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-import requests
+import requests  # type: ignore[import-untyped]  # requests 无 py.typed，仅类型层面忽略
 
 from .tool_registry import ToolContext, tool_registry
 

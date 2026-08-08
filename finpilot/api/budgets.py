@@ -193,7 +193,7 @@ async def submit_budget(budget_id: int, db=Depends(get_db_session), user=Depends
     try:
         validate_transition(b.status, ApprovalState.SUBMITTED.value)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
     b.status = ApprovalState.SUBMITTED.value
     b.updated_at = datetime.utcnow()
     db.commit()
@@ -210,7 +210,7 @@ async def approve_budget(budget_id: int, body: ApproveRequest, db=Depends(get_db
     try:
         validate_transition(b.status, target)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
     b.status = target
     b.approved_by = user["id"]
     b.approved_at = datetime.utcnow()
@@ -230,7 +230,7 @@ async def reject_budget(budget_id: int, body: ApproveRequest, db=Depends(get_db_
     try:
         validate_transition(b.status, ApprovalState.REJECTED.value)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
     b.status = ApprovalState.REJECTED.value
     b.approved_by = user["id"]
     b.approved_at = datetime.utcnow()
@@ -249,7 +249,7 @@ async def reopen_budget(budget_id: int, db=Depends(get_db_session), user=Depends
     try:
         validate_transition(b.status, ApprovalState.SUBMITTED.value)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
     b.status = ApprovalState.SUBMITTED.value
     b.updated_at = datetime.utcnow()
     db.commit()

@@ -196,7 +196,7 @@ class RuleBasedEngine:
         m = re.search(r"([\u4e00-\u9fa5A-Za-z0-9·]+公司)", question)
         company = self._escape(self._company_core(m.group(1))) if m else None
 
-        metric_like = self._escape(metric_key)
+        metric_like = self._escape(metric_key or "")
         # category 支持 list，拼接为 IN 条件
         if isinstance(category, list):
             cat_list = ",".join("'" + c + "'" for c in category)

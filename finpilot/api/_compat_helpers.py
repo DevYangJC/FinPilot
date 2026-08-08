@@ -26,8 +26,8 @@ def parse_int_id(_id: str, label: str = "记录") -> int:
     """把路径参数 ``_id`` 解析为 int；非法格式按 404 处理。"""
     try:
         return int(_id)
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=404, detail=f"{label} {_id} 不存在")
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=404, detail=f"{label} {_id} 不存在") from exc
 
 
 def coerce_model_id(value: Any) -> Optional[int]:
@@ -36,8 +36,8 @@ def coerce_model_id(value: Any) -> Optional[int]:
         return None
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"model_id 必须是整数：{value!r}",
-        )
+        ) from exc

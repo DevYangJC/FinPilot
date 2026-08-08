@@ -188,7 +188,7 @@ def metrics_drill_down(
     values = [_metric_value(metric, year, q) for q in quarters]
     total = round(sum(values), 2)
     items = []
-    for q, v in zip(quarters, values):
+    for q, v in zip(quarters, values, strict=False):
         ratio = round(v / total, 4) if total else None
         items.append({"period": q, "value": v, "ratio": ratio})
     return ok({

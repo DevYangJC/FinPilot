@@ -1,0 +1,28 @@
+# FinPilot — 后端工具配置（mypy / ruff）
+# 注意：安装/打包信息在 setup.py（本文件仅放静态检查配置，避免与 setup 冲突）
+
+[tool.mypy]
+python_version = "3.10"
+# 第三方库大多无类型 stub（pandas/scipy/reportlab 等），跳过缺失导入
+ignore_missing_imports = true
+files = ["finpilot"]
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI 的依赖注入/校验参数以函数调用形式作为默认值，
+# 这是框架约定写法，B008 对它们属于误报，显式豁免
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Header",
+    "fastapi.Body",
+    "fastapi.Cookie",
+    "fastapi.Path",
+    "fastapi.Form",
+    "fastapi.File",
+    # 项目自定义的权限依赖（与 Depends 同模式）
+    "finpilot.api.deps.require_scope",
+    "finpilot.core.permissions.require_permission",
+]

@@ -9,11 +9,12 @@ import logging
 import os
 import secrets
 import urllib.parse
+from typing import Any
 from datetime import datetime, timezone
 
 import httpx
 
-logger = logging.getLogger(__name__)
+logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
 
 REDIRECT_BASE = os.getenv("SSO_REDIRECT_BASE", "http://localhost:8000").rstrip("/")
 

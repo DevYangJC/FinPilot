@@ -355,11 +355,11 @@ def _split_config_id(config_id: str) -> tuple[int, int]:
     try:
         p_str, m_str = config_id.split(":", 1)
         return int(p_str), int(m_str)
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError) as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"非法的模型配置 ID：{config_id}（应为 provider_id:model_id）",
-        )
+        ) from exc
 
 
 # ===========================================================================

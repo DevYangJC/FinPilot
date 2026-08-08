@@ -287,7 +287,9 @@ class TestWebSocket:
 
     def test_ws_requires_session(self, client):
         """无 session 的 WS 握手应被拒绝（4401），而非 404。"""
-        with pytest.raises(Exception):
+        from starlette.websockets import WebSocketDisconnect
+
+        with pytest.raises(WebSocketDisconnect):
             with client.websocket_connect("/ws/notifications") as ws:
                 ws.receive()
 

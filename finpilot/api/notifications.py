@@ -172,11 +172,11 @@ def mark_notification_read(
     tenant_id = tenant_of(current_user)
     try:
         pk = int(notification_id)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"通知 {notification_id} 不存在",
-        )
+        ) from exc
     n = (
         db.query(Notification)
         .filter(

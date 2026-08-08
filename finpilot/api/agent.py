@@ -442,7 +442,7 @@ def chat(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="智能体服务暂不可用，请稍后重试或检查 LLM 供应商配置",
-        )
+        ) from exc
     finally:
         # best-effort 埋点：记录 agent_run 日志
         try:

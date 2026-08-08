@@ -219,7 +219,7 @@ def configure_middleware(app: FastAPI) -> None:
 
     # Rate Limiting
     app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
     app.add_middleware(SlowAPIMiddleware)
 
     # 多租户中间件 — 从 X-Tenant-ID 请求头或用户会话提取 tenant_id

@@ -37,7 +37,9 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 
 from finpilot.database.models import McpServerConfig
 
-logger = logging.getLogger(__name__)
+# 使用 logging 的 extra kwargs 风格（logger.info("msg", key=val)），
+# typeshed 的签名未反映该运行时行为，声明为 Any 避免误报
+logger: Any = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # 常量
@@ -722,6 +724,7 @@ class McpClient:
 
     async def _http_request(self, msg: dict[str, Any], req_id: int) -> Any:
         assert self._http is not None
+        assert self.config.url is not None, "http 传输模式必须配置服务器 URL"
         headers: dict[str, str] = {
             "Accept": "application/json, text/event-stream",
         }
@@ -775,6 +778,7 @@ class McpClient:
     async def _http_notification(self, msg: dict[str, Any]) -> None:
         if self._http is None:
             return
+        assert self.config.url is not None, "http 传输模式必须配置服务器 URL"
         headers: dict[str, str] = {"Accept": "application/json, text/event-stream"}
         if self._session_id:
             headers["Mcp-Session-Id"] = self._session_id
@@ -793,7 +797,7 @@ class McpClient:
 
     def _fail_pending(self, reason: str) -> None:
         """将所有挂起的请求标记为失败（transport 关闭时调用）."""
-        for req_id, fut in list(self._pending.items()):
+        for _req_id, fut in list(self._pending.items()):
             if not fut.done():
                 fut.set_exception(McpConnectionError(reason))
         self._pending.clear()

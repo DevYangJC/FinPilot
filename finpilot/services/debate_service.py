@@ -18,7 +18,7 @@ from finpilot.llm.client import LLMClient
 from finpilot.llm.config import get_default_config
 from finpilot.llm import LLMUnavailableError
 
-logger = logging.getLogger(__name__)
+logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
 
 BULL_SYSTEM_PROMPT = """你是一位乐观的财务分析师（看涨分析师）。
 

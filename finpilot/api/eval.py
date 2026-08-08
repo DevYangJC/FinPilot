@@ -39,7 +39,7 @@ def _compute_stats(db: Session, tenant_id: str) -> dict[str, Any]:
         q = base_q.filter(EvalRecord.eval_type == eval_type)
         try:
             count = q.count()
-            avg_score = q.with_only(func.avg(EvalRecord.score)).scalar() or 0.0
+            avg_score = q.with_only_columns(func.avg(EvalRecord.score)).scalar() or 0.0  # type: ignore[attr-defined]
             avg_latency = 0.0
             sql_valid_rate = 0.0
             avg_mrr = 0.0

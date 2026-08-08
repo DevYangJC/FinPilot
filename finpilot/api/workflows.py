@@ -8,11 +8,12 @@ from __future__ import annotations
 import json
 from datetime import datetime
 try:
-    from datetime import UTC
+    from datetime import UTC  # type: ignore[attr-defined]  # 3.10 无此成员，走 except 分支
 except ImportError:  # Python 3.10 lacks datetime.UTC; use timezone.utc
     from datetime import timezone
     UTC = timezone.utc
-from typing import Any
+from typing import Any, cast
+from sqlalchemy.engine import CursorResult
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -106,7 +107,7 @@ def create_workflow(
         },
     )
     db.commit()
-    wid = result.lastrowid
+    wid = cast(CursorResult, result).lastrowid
     row = db.execute(text("SELECT * FROM workflows WHERE id=:id"), {"id": wid}).fetchone()
     return {"code": 0, "message": "ok", "data": _row_to_dict(row) if row else {}}
 
@@ -132,7 +133,7 @@ def update_workflow(
         },
     )
     db.commit()
-    if result.rowcount == 0:
+    if cast(CursorResult, result).rowcount == 0:
         raise HTTPException(status_code=404, detail="工作流不存在")
     row = db.execute(text("SELECT * FROM workflows WHERE id=:id"), {"id": workflow_id}).fetchone()
     return {"code": 0, "message": "ok", "data": _row_to_dict(row) if row else {}}
@@ -168,6 +169,6 @@ def delete_workflow(
         {"id": workflow_id, "tid": tid},
     )
     db.commit()
-    if result.rowcount == 0:
+    if cast(CursorResult, result).rowcount == 0:
         raise HTTPException(status_code=404, detail="工作流不存在")
     return {"code": 0, "message": "已删除"}

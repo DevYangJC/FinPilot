@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime
 try:
-    from datetime import UTC
+    from datetime import UTC  # type: ignore[attr-defined]  # 3.10 无此成员，走 except 分支
 except ImportError:  # Python 3.10 lacks datetime.UTC; use timezone.utc
     from datetime import timezone
     UTC = timezone.utc
@@ -41,12 +41,8 @@ except ImportError:
     Skill = None  # type: ignore[assignment,misc]
     Tool = None  # type: ignore[assignment,misc]
 
-# 单独尝试导入 Conversation（核心模型，通常存在）
-try:
-    from finpilot.database.models import Conversation as _Conversation
-    Conversation = _Conversation
-except ImportError:
-    pass
+# Conversation 已在顶部 try-import 中处理（导入失败时为 None），
+# 使用处统一走 `Conversation is not None` 判断
 
 
 def _safe_count(db: Session, model: Any, *filters: Any) -> int:
@@ -124,7 +120,7 @@ def dashboard_stats(
         agent_active = _cnt(AgentConfig, AgentConfig.tenant_id == tenant_id, AgentConfig.is_active.is_(True))
         se_total = _cnt(SearchEngine)
         se_active = _cnt(SearchEngine, SearchEngine.is_active.is_(True))
-        conv_total = _cnt(Conversation, Conversation.tenant_id == tenant_id) if Conversation else 0
+        conv_total = _cnt(Conversation, Conversation.tenant_id == tenant_id) if Conversation is not None else 0
         conv_today = 0
         if Conversation is not None:
             conv_today = (

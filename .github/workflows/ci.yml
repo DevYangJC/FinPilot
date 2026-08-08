@@ -37,6 +37,16 @@ jobs:
         run: |
           python -c "import finpilot.api.router; import finpilot.agent.graph; import finpilot_equity.web_app.main; print('imports ok')"
 
+      - name: Lint (ruff)
+        run: |
+          pip install ruff
+          ruff check finpilot/ finpilot_equity/ tests/ scripts/
+
+      - name: Type check (mypy)
+        run: |
+          pip install mypy
+          mypy finpilot/
+
       - name: Backend tests (pytest)
         run: |
           pip install pytest pytest-asyncio

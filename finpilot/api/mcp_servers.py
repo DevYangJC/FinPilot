@@ -22,7 +22,7 @@ from finpilot.services.mcp_tool_bridge import (
     unregister_mcp_tools,
 )
 
-logger = logging.getLogger(__name__)
+logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
 
 router = APIRouter(prefix="/mcp-servers", tags=["MCP Servers Admin"])
 

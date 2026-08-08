@@ -78,4 +78,4 @@ def decrypt(token: str) -> str:
 
 def is_encrypted(value: Optional[str]) -> bool:
     """粗略判断值是否已为 Fernet 密文（以 'gAAAAA' 开头）。"""
-    return bool(value) and value.startswith("gAAAAA")
+    return value is not None and value.startswith("gAAAAA")

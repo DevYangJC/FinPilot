@@ -18,7 +18,7 @@ from typing import Any, Iterator
 
 from sqlalchemy.orm import Session
 
-logger = logging.getLogger(__name__)
+logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
 
 
 # ---------------------------------------------------------------------------

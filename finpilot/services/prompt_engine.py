@@ -39,7 +39,7 @@ from finpilot.database.models import (
     PromptVersion,
 )
 
-logger = logging.getLogger(__name__)
+logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
 
 # Few-shot 注入默认数量
 DEFAULT_FEW_SHOT_LIMIT = 3
@@ -444,7 +444,7 @@ def render_prompt_advanced(
     if db is not None:
         ab_test = find_active_ab_test(key, tenant_id, db)
         if ab_test is not None:
-            variant = assign_ab_variant(ab_test.id, session_id, db)
+            variant = assign_ab_variant(str(ab_test.id), session_id, db)
             variant_id = ab_test.variant_a_id if variant == "a" else ab_test.variant_b_id
             if variant_id:
                 tpl = db.query(PromptTemplate).filter(PromptTemplate.id == variant_id).first()
@@ -469,7 +469,7 @@ def render_prompt_advanced(
     # 6. 记录 A/B 分流
     if ab_test is not None and db is not None:
         try:
-            _record_assignment(ab_test.id, variant, session_id, db)
+            _record_assignment(str(ab_test.id), variant, session_id, db)
         except Exception as exc:  # noqa: BLE001
             logger.warning("ab_assignment_record_failed", error=str(exc))
 
@@ -573,10 +573,12 @@ def evaluate_prompt(
 
             if match_type == "llm_judge" and use_llm:
                 try:
-                    from finpilot.llm.client import LLMClient
+                    from finpilot.llm.client import LLMClient, LLMUnavailableError
                     from finpilot.llm.config import get_default_config
 
                     config = get_default_config(db)
+                    if config is None:
+                        raise LLMUnavailableError("LLM 配置不可用")
                     client = LLMClient(config)
                     output = client.chat(system_prompt=rendered, user_prompt=user_input)
                 except Exception as exc:  # noqa: BLE001

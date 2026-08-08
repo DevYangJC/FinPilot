@@ -379,8 +379,8 @@ def list_versions(
     """列出指定模板的版本历史（按版本号降序）."""
     try:
         tid = int(template_id)
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在")
+    except (TypeError, ValueError) as err:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在") from err
     tpl = db.get(PromptTemplate, tid)
     if not tpl:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在")
@@ -416,8 +416,8 @@ def create_version(
     """基于当前模板内容创建新版本快照."""
     try:
         tid = int(template_id)
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在")
+    except (TypeError, ValueError) as err:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在") from err
     tpl = db.get(PromptTemplate, tid)
     if not tpl:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在")
@@ -485,8 +485,8 @@ def rollback_version(
     """回滚到指定版本：把该版本内容设为模板当前内容，并标记为活动版本."""
     try:
         tid = int(template_id)
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在")
+    except (TypeError, ValueError) as err:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在") from err
     tpl = db.get(PromptTemplate, tid)
     if not tpl:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在")
@@ -544,8 +544,8 @@ def diff_version(
 
     try:
         tid = int(template_id)
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在")
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在") from exc
     tpl = db.get(PromptTemplate, tid)
     if not tpl:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="模板不存在")
@@ -993,8 +993,11 @@ def evaluate_prompt(
                     from finpilot.llm.config import get_default_config
 
                     config = get_default_config(db)
-                    client = LLMClient(config)
-                    output = client.chat(system_prompt=rendered, user_prompt=user_input)
+                    if config is None:
+                        output = rendered
+                    else:
+                        client = LLMClient(config)
+                        output = client.chat(system_prompt=rendered, user_prompt=user_input)
                 except Exception:  # noqa: BLE001
                     output = rendered
             score = score_output(output, expected, match_type)

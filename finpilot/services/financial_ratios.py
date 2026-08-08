@@ -153,7 +153,11 @@ class FinancialRatioEngine:
         dso = _safe_div(ar * 365 if ar is not None else None, rev)
         dio = _safe_div(inv * 365 if inv is not None else None, cogs)
         dpo = _safe_div(ap * 365 if ap is not None else None, cogs)
-        ccc = dso + dio - dpo if all(v is not None for v in (dso, dio, dpo)) else None
+        ccc = (
+            dso + dio - dpo
+            if dso is not None and dio is not None and dpo is not None
+            else None
+        )
 
         return [
             RatioResult("存货周转率", "运营效率", inv_turn, "COGS / AvgInventory", "存货变现速度", unit="次"),

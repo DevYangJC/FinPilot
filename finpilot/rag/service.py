@@ -60,7 +60,7 @@ class RagService:
         # 批量向量化（内部统一降级策略）
         embeddings = embed_batch(chunks, self.db)
 
-        for idx, (chunk, emb_vec) in enumerate(zip(chunks, embeddings)):
+        for idx, (chunk, emb_vec) in enumerate(zip(chunks, embeddings, strict=False)):
             chunk_key = f"{document_id}:{idx}"
             # 写内存索引：向量库 + BM25 + 元信息登记
             self.vector_store.add(chunk_key, chunk, emb_vec, document_id=document_id)

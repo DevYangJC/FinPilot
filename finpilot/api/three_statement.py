@@ -105,7 +105,7 @@ async def run_projection(req: ProjectionRequest):
             base_revenue=req.base_revenue,
         )
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"投影计算失败: {exc}")
+        raise HTTPException(status_code=500, detail=f"投影计算失败: {exc}") from exc
 
     return _ok({
         "income_statement": _df_to_dicts(result.income_statement),
@@ -123,7 +123,7 @@ async def save_assumptions(req: AssumptionSaveRequest):
         from finpilot.database import SessionLocal
         from finpilot.database.models import AssumptionSet
     except ImportError as e:
-        raise HTTPException(status_code=500, detail=f"数据库模块不可用: {e}")
+        raise HTTPException(status_code=500, detail=f"数据库模块不可用: {e}") from e
 
     db = SessionLocal()
     try:
@@ -134,7 +134,7 @@ async def save_assumptions(req: AssumptionSaveRequest):
         return _ok({"id": a.id, "name": a.name, "periods": a.periods})
     except Exception as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"保存失败: {exc}")
+        raise HTTPException(status_code=500, detail=f"保存失败: {exc}") from exc
     finally:
         db.close()
 
@@ -146,7 +146,7 @@ async def list_assumptions():
         from finpilot.database import SessionLocal
         from finpilot.database.models import AssumptionSet
     except ImportError as e:
-        raise HTTPException(status_code=500, detail=f"数据库模块不可用: {e}")
+        raise HTTPException(status_code=500, detail=f"数据库模块不可用: {e}") from e
 
     db = SessionLocal()
     try:

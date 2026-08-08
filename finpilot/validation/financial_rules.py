@@ -340,7 +340,7 @@ def check_voucher_no_format(
 ) -> list[ValidationIssue]:
     """VCH-001 凭证号格式一致性：必须形如 JZ-2025001 / FY_2025001 等。"""
     issues: list[ValidationIssue] = []
-    for i, v in enumerate(vouchers):
+    for _i, v in enumerate(vouchers):
         no = v.get(no_field)
         if not no:
             continue
@@ -386,7 +386,8 @@ def check_related_party_disclosure(
         if total >= threshold:
             # 已在单笔中提示的不再重复
             has_single = any(
-                to_decimal(t.get(amount_field)) and to_decimal(t.get(amount_field)) >= threshold
+                (amt := to_decimal(t.get(amount_field))) is not None
+                and amt >= threshold
                 and str(t.get(party_field, "")) == party
                 for t in transactions
             )

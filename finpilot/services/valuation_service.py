@@ -218,7 +218,7 @@ def calculate_ddm(
         )
 
     # 1. 高增长阶段现值
-    pv_high_growth = 0
+    pv_high_growth = 0.0
     current_dividend = dividend_per_share
     for year in range(1, high_growth_years + 1):
         current_dividend *= (1 + growth_rate)
@@ -491,9 +491,9 @@ def comparable_company_analysis(target_metrics: dict[str, Any], peers: list[dict
     target_total_debt = float(target_metrics.get("total_debt", 0) or 0)
     target_cash = float(target_metrics.get("cash", 0) or 0)
 
-    pe_based = _safe_div(med_pe, 1) * target_net_profit if med_pe is not None else None
-    pb_based = _safe_div(med_pb, 1) * target_total_assets if med_pb is not None else None
-    ps_based = _safe_div(med_ps, 1) * target_revenue if med_ps is not None else None
+    pe_based = med_pe * target_net_profit if med_pe is not None else None
+    pb_based = med_pb * target_total_assets if med_pb is not None else None
+    ps_based = med_ps * target_revenue if med_ps is not None else None
     ev_ebitda_based = None
     if med_ev_ebitda is not None and target_ebitda is not None:
         ev = med_ev_ebitda * float(target_ebitda)

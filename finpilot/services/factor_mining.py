@@ -24,11 +24,21 @@ from __future__ import annotations
 import math
 import statistics
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, TypedDict
 
 from scipy import stats as _stats
 
 from finpilot.shared.financial_utils import safe_float as _safe_float
+
+
+def _f(value: Any) -> float:
+    """安全取数：缺失（None）视为 0.0。
+
+    safe_float 返回 Optional，而调用处的检查均为 ``> 0`` / ``!= 0``，
+    0.0 与 None 在这些检查下行为一致；且 None 直接参与比较会抛 TypeError，
+    统一收窄避免运行时崩溃。
+    """
+    return _safe_float(value) or 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -125,16 +135,16 @@ def calculate_factors(financial_data: list[dict[str, Any]]) -> list[FactorResult
             continue
 
         # ---- 基础财务项 ----
-        revenue = _safe_float(company.get("revenue"))
-        prev_revenue = _safe_float(company.get("prev_revenue"))
-        net_profit = _safe_float(company.get("net_profit"))
-        prev_net_profit = _safe_float(company.get("prev_net_profit"))
-        total_assets = _safe_float(company.get("total_assets"))
-        prev_total_assets = _safe_float(company.get("prev_total_assets"))
-        owner_equity = _safe_float(company.get("owner_equity"))
-        operating_cost = _safe_float(company.get("operating_cost"))
-        current_assets = _safe_float(company.get("current_assets"))
-        current_liabilities = _safe_float(company.get("current_liabilities"))
+        revenue = _f(company.get("revenue"))
+        prev_revenue = _f(company.get("prev_revenue"))
+        net_profit = _f(company.get("net_profit"))
+        prev_net_profit = _f(company.get("prev_net_profit"))
+        total_assets = _f(company.get("total_assets"))
+        prev_total_assets = _f(company.get("prev_total_assets"))
+        owner_equity = _f(company.get("owner_equity"))
+        operating_cost = _f(company.get("operating_cost"))
+        current_assets = _f(company.get("current_assets"))
+        current_liabilities = _f(company.get("current_liabilities"))
 
         # ---- 动量因子（基本面动量：同比变化率）----
         if prev_revenue > 0:
@@ -145,11 +155,11 @@ def calculate_factors(financial_data: list[dict[str, Any]]) -> list[FactorResult
                  (net_profit - prev_net_profit) / abs(prev_net_profit), "净利润同比增长率")
 
         # ---- 价值因子 ----
-        pe = _safe_float(company.get("pe_ratio"))
-        pb = _safe_float(company.get("pb_ratio"))
-        ps = _safe_float(company.get("ps_ratio"))
-        ev = _safe_float(company.get("enterprise_value"))
-        ebitda = _safe_float(company.get("ebitda"))
+        pe = _f(company.get("pe_ratio"))
+        pb = _f(company.get("pb_ratio"))
+        ps = _f(company.get("ps_ratio"))
+        ev = _f(company.get("enterprise_value"))
+        ebitda = _f(company.get("ebitda"))
         if pe > 0:
             _set("PE", "value", symbol, pe, "市盈率")
         if pb > 0:
@@ -178,12 +188,12 @@ def calculate_factors(financial_data: list[dict[str, Any]]) -> list[FactorResult
                  (total_assets - prev_total_assets) / prev_total_assets, "总资产同比增长")
 
         # ---- 波动因子 ----
-        price_vol = _safe_float(company.get("price_volatility"))
+        price_vol = _f(company.get("price_volatility"))
         if price_vol > 0:
             _set("price_volatility", "volatility", symbol, price_vol, "价格波动率")
         earnings_history = company.get("earnings_history")
         if isinstance(earnings_history, (list, tuple)) and len(earnings_history) >= 2:
-            eh = [_safe_float(v) for v in earnings_history]
+            eh = [_f(v) for v in earnings_history]
             eh = [v for v in eh if not (math.isnan(v) or math.isinf(v))]
             if len(eh) >= 2:
                 mean_e = sum(eh) / len(eh)
@@ -200,10 +210,20 @@ def calculate_factors(financial_data: list[dict[str, Any]]) -> list[FactorResult
 # ---------------------------------------------------------------------------
 
 
+class FactorIcResult(TypedDict):
+    """evaluate_factor_ic 的返回结构（n 为样本数，int）。"""
+
+    ic: float
+    ic_rank: float
+    ic_pvalue: float
+    ic_tstat: float
+    n: int
+
+
 def evaluate_factor_ic(
     factor_values: dict[str, float],
     forward_returns: dict[str, float],
-) -> dict[str, float]:
+) -> FactorIcResult:
     """计算因子的 IC (Information Coefficient) 及统计显著性.
 
     IC = Spearman 秩相关(因子值, 前瞻收益)，含 ties 处理。
@@ -429,7 +449,7 @@ def neutralize_factor(
             if not industry:
                 continue
             groups.setdefault(str(industry), []).append(sym)
-        for industry, syms in groups.items():
+        for _industry, syms in groups.items():
             vals = [float(factor_values[s]) for s in syms]
             mean = sum(vals) / len(vals)
             for s in syms:
@@ -441,10 +461,10 @@ def neutralize_factor(
             s for s in result
             if s in neutralization_data
             and isinstance(neutralization_data[s], dict)
-            and _safe_float(neutralization_data[s].get("market_cap")) > 0
+            and _f(neutralization_data[s].get("market_cap")) > 0
         ]
         if len(candidates) >= 2:
-            xs = [math.log(_safe_float(neutralization_data[s].get("market_cap"))) for s in candidates]
+            xs = [math.log(_f(neutralization_data[s].get("market_cap"))) for s in candidates]
             ys = [result[s] for s in candidates]
             mx = sum(xs) / len(xs)
             my = sum(ys) / len(ys)
@@ -453,7 +473,7 @@ def neutralize_factor(
             slope = sxy / sxx if sxx > 0 else 0.0
             intercept = my - slope * mx
             for s in candidates:
-                mcap = _safe_float(neutralization_data[s].get("market_cap"))
+                mcap = _f(neutralization_data[s].get("market_cap"))
                 result[s] = result[s] - (intercept + slope * math.log(mcap))
 
     return result
@@ -667,7 +687,7 @@ def mine_factors_deep(
     neutralization_method = None
     if neutralization_data:
         has_mcap = any(
-            isinstance(v, dict) and _safe_float(v.get("market_cap")) > 0
+            isinstance(v, dict) and _f(v.get("market_cap")) > 0
             for v in neutralization_data.values()
         )
         neutralization_method = "both" if has_mcap else "industry"

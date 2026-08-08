@@ -284,7 +284,7 @@ async def upload_document(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"解析失败: {exc}",
-        )
+        ) from exc
 
     # 拼接全文并索引到 RAG
     full_text = "\n\n".join(p.text for p in parsed.pages if p.text)
@@ -476,7 +476,7 @@ def reindex_document(
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail=f"解析失败: {exc}",
-                )
+                ) from exc
             # 3. 重新索引
             full_text = "\n\n".join(p.text for p in parsed.pages if p.text)
             chunks = rag.index_document(doc.id, full_text, tenant_id=tenant_id)
@@ -488,7 +488,7 @@ def reindex_document(
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"文档 {document_id} 正在被其他进程重建索引，请稍后重试",
-            )
+            ) from exc
         raise
     return _ok(
         {"document_id": str(doc.id), "removed_chunks": removed, "indexed_chunks": chunks},

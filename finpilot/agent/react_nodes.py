@@ -210,7 +210,7 @@ def parse_react_output(text: str) -> dict[str, Any]:
     if bare_fn_match:
         bf_action = bare_fn_match.group(1).strip()
         params_block = bare_fn_match.group(2)
-        params: dict[str, str] = {}
+        params = {}
         for pm in re.finditer(
             r"<parameter=(\w+)>\s*(.*?)\s*</parameter>",
             params_block,
@@ -557,9 +557,9 @@ def react_agent_node(
     use_web = bool(state.get("use_web", False))
     if enabled_tools:
         tool_specs = [tool_registry.get(n) for n in enabled_tools]
-        tool_specs = [s for s in tool_specs if s is not None]
+        tool_specs = [s for s in tool_specs if s is not None]  # type: ignore[arg-type]  # 已过滤 None，mypy 未收窄
         tools_desc = (
-            tool_registry.build_description(tool_specs) if tool_specs
+            tool_registry.build_description(tool_specs) if tool_specs  # type: ignore[arg-type]
             else tool_registry.build_description()
         )
     elif not use_web:
@@ -809,7 +809,7 @@ def react_finalize_node(state: AgentState) -> dict[str, Any]:
     error = state.get("error")
     thought = state.get("react_thought", "")
     steps = state.get("react_steps") or []
-    confidence = _calculate_confidence(steps, error, thought)
+    confidence = _calculate_confidence(steps, error or "", thought)
 
     if _is_final_answer(action) and action_input:
         # 幻觉校验：抽取答案中的事实（日期/金额/凭证号），回查 Observation

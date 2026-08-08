@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from finpilot.database.models import PromptTemplate
 
-logger = logging.getLogger(__name__)
+logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
 
 # 硬编码默认提示词（降级使用）— 懒加载，避免与 finpilot.llm 的循环导入
 _DEFAULTS: dict[str, str] | None = None
@@ -272,7 +272,7 @@ def seed_default_prompts(tenant_id: str, db: Session) -> None:
         ("ReAct 系统提示词", "react", "REACT_SYSTEM", _get_defaults()["react_system"]),
         ("参数提取系统提示词", "parameter", "PARAMETER_EXTRACTION_SYSTEM", _get_defaults()["parameter_extraction_system"]),
     ]
-    for name, tpl_type, name_key, content in defaults:
+    for name, tpl_type, _name_key, content in defaults:
         tpl = PromptTemplate(
             tenant_id=tenant_id,
             name=name,

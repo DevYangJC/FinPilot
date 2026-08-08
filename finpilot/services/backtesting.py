@@ -308,8 +308,8 @@ def _covariance(x: list[float], y: list[float]) -> float:
     """协方差（总体）."""
     if not x or len(x) != len(y):
         return 0.0
-    mean_x = _mean(x)
-    mean_y = _mean(y)
+    mean_x = _mean(x) or 0.0
+    mean_y = _mean(y) or 0.0
     return sum((xi - mean_x) * (yi - mean_y) for xi, yi in zip(x, y, strict=True)) / len(x)
 
 
@@ -432,14 +432,17 @@ def _position_fraction(
             losses = [t["pnl"] for t in closed_trades if t["pnl"] < 0]
             n = len(closed_trades)
             win_rate = len(wins) / n
-            avg_win = _mean(wins)
-            avg_loss = -_mean(losses)  # 转为正数
-            if avg_loss > 0:
+            avg_win = _mean(wins) or 0.0
+            avg_loss = -(_mean(losses) or 0.0)  # 转为正数；无亏损样本时 0
+            if avg_loss > 0 and avg_win > 0:
                 ratio = avg_win / avg_loss
                 kelly = win_rate - (1.0 - win_rate) / ratio
-            else:
+            elif avg_loss == 0:
                 # 无亏损样本，倾向加大仓位
                 kelly = win_rate
+            else:
+                # 无盈利样本，不加仓
+                kelly = 0.0
         else:
             kelly = cap
         kelly = max(0.0, min(cap, kelly))
@@ -508,7 +511,7 @@ def _equity_metrics(
     # ---- Sharpe（日频超额收益，严谨版本）----
     std_excess = _sample_std(excess)
     sharpe_ratio = (
-        _mean(excess) / std_excess * math.sqrt(tdy)
+        (_mean(excess) or 0.0) / std_excess * math.sqrt(tdy)
         if len(excess) >= 2 and std_excess > 0
         else 0.0
     )
@@ -520,7 +523,7 @@ def _equity_metrics(
     else:
         downside_dev = 0.0
     sortino_ratio = (
-        _mean(excess) / downside_dev * math.sqrt(tdy) if downside_dev > 0 else 0.0
+        (_mean(excess) or 0.0) / downside_dev * math.sqrt(tdy) if downside_dev > 0 else 0.0
     )
 
     # ---- 最大回撤 ----
@@ -552,12 +555,12 @@ def _equity_metrics(
             # Jensen's Alpha（日频回归，年化）
             strat_ex = [x - rf_daily for x in strat_aligned]
             bench_ex = [x - rf_daily for x in bench_aligned]
-            alpha = (_mean(strat_ex) - beta * _mean(bench_ex)) * tdy
+            alpha = ((_mean(strat_ex) or 0.0) - beta * (_mean(bench_ex) or 0.0)) * tdy
             # Information Ratio（主动收益年化）
             active = [s - b for s, b in zip(strat_aligned, bench_aligned, strict=True)]
             te = _sample_std(active)
             information_ratio = (
-                _mean(active) / te * math.sqrt(tdy) if te > 1e-12 else 0.0
+                (_mean(active) or 0.0) / te * math.sqrt(tdy) if te > 1e-12 else 0.0
             )
 
     excess_return = total_return - bench_return

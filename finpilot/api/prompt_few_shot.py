@@ -180,10 +180,10 @@ def reorder_few_shot(
     # 转为 int
     try:
         id_list = [int(eid) for eid in example_ids]
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as err:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="example_ids 包含无效 ID"
-        )
+        ) from err
 
     for order, eid in enumerate(id_list):
         e = db.get(FewShotExample, eid)

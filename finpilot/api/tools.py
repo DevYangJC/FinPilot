@@ -45,7 +45,7 @@ TOOL_TYPE_ENUMS: list[dict[str, str]] = [
 
 def _model_to_response(t: Tool) -> ToolResponse:
     return ToolResponse(
-        id=t.id,
+        id=str(t.id),
         tenant_id=t.tenant_id,
         name=t.name,
         display_name=t.display_name,
@@ -55,8 +55,8 @@ def _model_to_response(t: Tool) -> ToolResponse:
         is_active=t.is_active,
         has_api_key=bool(t.api_key),
         config=t.config or {},
-        created_at=t.created_at,
-        updated_at=t.updated_at,
+        created_at=t.created_at.isoformat() if t.created_at else None,
+        updated_at=t.updated_at.isoformat() if t.updated_at else None,
     )
 
 

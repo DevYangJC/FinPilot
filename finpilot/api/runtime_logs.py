@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
@@ -210,7 +210,8 @@ def module_status(
         ("prompt_templates", PromptTemplate, "提示词模板"),
     ]:
         total = db.query(model).count()
-        active = db.query(model).filter(model.is_active == True).count()  # noqa: E712
+        # cast Any 以访问各模型共有的 is_active 列（类型层面绕过动态模型）
+        active = db.query(model).filter(cast(Any, model).is_active == True).count()  # noqa: E712
         modules.append({
             "key": name,
             "label": label,

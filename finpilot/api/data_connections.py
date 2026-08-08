@@ -60,10 +60,10 @@ class DataConnectionUpdate(BaseModel):
 async def list_connections(
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
+    _perm: dict = Depends(require_permission(Permission.VIEW_FINANCIALS)),
     connection_type: str | None = Query(None, description="按类型过滤"),
 ):
     """列出当前租户下所有数据连接。"""
-    require_permission(current_user, Permission.FINANCE_VIEW)
     stmt = select(DataConnection)
     if connection_type:
         stmt = stmt.where(DataConnection.connection_type == connection_type)
@@ -76,9 +76,9 @@ async def get_connection(
     connection_id: int,
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
+    _perm: dict = Depends(require_permission(Permission.VIEW_FINANCIALS)),
 ):
     """获取单个数据连接详情。"""
-    require_permission(current_user, Permission.FINANCE_VIEW)
     conn = db.get(DataConnection, connection_id)
     if not conn:
         raise HTTPException(404, "数据连接不存在")
@@ -90,9 +90,9 @@ async def create_connection(
     body: DataConnectionCreate,
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
+    _perm: dict = Depends(require_permission(Permission.EDIT_JOURNAL_ENTRIES)),
 ):
     """创建新的数据连接。"""
-    require_permission(current_user, Permission.FINANCE_MANAGE)
     conn = DataConnection(
         name=body.name,
         connection_type=body.connection_type,
@@ -111,9 +111,9 @@ async def update_connection(
     body: DataConnectionUpdate,
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
+    _perm: dict = Depends(require_permission(Permission.EDIT_JOURNAL_ENTRIES)),
 ):
     """更新数据连接名称或配置。"""
-    require_permission(current_user, Permission.FINANCE_MANAGE)
     conn = db.get(DataConnection, connection_id)
     if not conn:
         raise HTTPException(404, "数据连接不存在")
@@ -131,9 +131,9 @@ async def delete_connection(
     connection_id: int,
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
+    _perm: dict = Depends(require_permission(Permission.EDIT_JOURNAL_ENTRIES)),
 ):
     """删除数据连接。"""
-    require_permission(current_user, Permission.FINANCE_MANAGE)
     conn = db.get(DataConnection, connection_id)
     if not conn:
         raise HTTPException(404, "数据连接不存在")
@@ -147,9 +147,9 @@ async def test_connection(
     connection_id: int,
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
+    _perm: dict = Depends(require_permission(Permission.EDIT_JOURNAL_ENTRIES)),
 ):
     """测试数据连接是否可用（尝试验证而非实际连接以保安全）。"""
-    require_permission(current_user, Permission.FINANCE_MANAGE)
     conn = db.get(DataConnection, connection_id)
     if not conn:
         raise HTTPException(404, "数据连接不存在")
@@ -170,9 +170,9 @@ async def test_connection(
 async def preview_csv(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
+    _perm: dict = Depends(require_permission(Permission.EDIT_JOURNAL_ENTRIES)),
 ):
     """上传 CSV 文件预览前 10 行（含列名），用于导入前确认结构。"""
-    require_permission(current_user, Permission.FINANCE_MANAGE)
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(400, "仅支持 CSV 文件")
 

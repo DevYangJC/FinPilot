@@ -76,6 +76,7 @@ class SQLSandbox:
             raise ValueError(f"SQL校验失败: {reason}")
 
         tree = sqlglot.parse_one(sql)
+        assert isinstance(tree, exp.Select), "仅支持 SELECT 语句"
         # 仅在无 LIMIT 时注入，避免重复
         if tree.args.get("limit") is None:
             tree = tree.limit(max_rows)
@@ -92,6 +93,7 @@ class SQLSandbox:
             raise ValueError(f"SQL校验失败: {reason}")
 
         tree = sqlglot.parse_one(sql)
+        assert isinstance(tree, exp.Select), "仅支持 SELECT 语句"
         # 构造 tenant_id 等值条件，作用于 financial_reports 表
         cond = exp.EQ(
             this=exp.column("tenant_id", table="financial_reports"),
