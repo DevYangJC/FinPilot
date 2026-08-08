@@ -233,6 +233,19 @@ h4 { font-size: var(--text-base); }
   letter-spacing: 0.12em;
   color: var(--color-text-muted);
   padding: 0 var(--space-2) var(--space-1);
+  /* 老板模式：可折叠组标题为按钮，重置浏览器默认样式 */
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sidebar-section-title:hover {
+  color: var(--color-text);
+}
 }
 
 .sidebar-link {

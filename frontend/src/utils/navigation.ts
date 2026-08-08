@@ -30,6 +30,8 @@ export interface NavItem {
 export interface NavSection {
   titleKey: string
   items: NavItem[]
+  /** 老板模式：专业组默认折叠，点击组标题展开（功能入口保留） */
+  collapsed?: boolean
 }
 
 // 便捷别名
@@ -138,6 +140,7 @@ export const NAV_SECTIONS: NavSection[] = [
   // ============================================================
   {
     titleKey: 'menu:groups.audit',
+    collapsed: true,
     items: [
       {
         path: '/security',
@@ -169,6 +172,7 @@ export const NAV_SECTIONS: NavSection[] = [
   // ============================================================
   {
     titleKey: 'menu:groups.research',
+    collapsed: true,
     items: [
       {
         path: '/factor-mining',

@@ -9,6 +9,7 @@ import {
   NAV_SECTIONS,
   filterNavByRole,
   type NavItem,
+  type NavSection,
 } from '../utils/navigation.ts'
 
 interface SidebarProps {
@@ -44,6 +45,20 @@ export default function Sidebar({ open, onToggle, onClose }: SidebarProps) {
       // 仅收集「当前路由命中、但尚未展开」的分组路径
       const mustAdd = []
       for (const section of sections) {
+        const sectionHit = section.items.some(
+          (item) =>
+            (item.children || []).some(
+              (child) =>
+                child.path === location.pathname ||
+                location.pathname.startsWith(child.path + '/')
+            ) ||
+            item.path === location.pathname ||
+            location.pathname.startsWith(item.path + '/')
+        )
+        if (sectionHit && section.collapsed) {
+          const secKey = 'sec:' + section.titleKey
+          if (!prev.has(secKey)) mustAdd.push(secKey)
+        }
         for (const item of section.items) {
           if (!item.children) continue
           const hit = item.children.some(
@@ -97,20 +112,15 @@ export default function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 
         <nav className="sidebar-nav" aria-label={t('menu:actions.mainNav')}>
           {sections.map((section) => (
-            <div key={section.titleKey} className="sidebar-section">
-              <div className="sidebar-section-title">{labelText(section.titleKey)}</div>
-              {section.items.map((item) => (
-                <SidebarNode
-                  key={item.path}
-                  item={item}
-                  isActive={isActive}
-                  isExpanded={expanded.has(item.path)}
-                  onToggle={toggleGroup}
-                  labelText={labelText}
-                  onClose={onClose}
-                />
-              ))}
-            </div>
+            <SidebarSection
+              key={section.titleKey}
+              section={section}
+              isActive={isActive}
+              expanded={expanded}
+              toggleGroup={toggleGroup}
+              labelText={labelText}
+              onClose={onClose}
+            />
           ))}
         </nav>
 
@@ -149,6 +159,58 @@ interface SidebarNodeProps {
   onToggle: (path: string) => void
   labelText: (key: string) => string
   onClose: () => void
+}
+
+function SidebarSection({
+  section,
+  isActive,
+  expanded,
+  toggleGroup,
+  labelText,
+  onClose,
+}: {
+  section: NavSection
+  isActive: (path: string) => boolean
+  expanded: Set<string>
+  toggleGroup: (path: string) => void
+  labelText: (key: string) => string
+  onClose: () => void
+}) {
+  // 老板模式：collapsed 组默认只显示标题，点击展开；路由命中自动展开
+  const sectionKey = 'sec:' + section.titleKey
+  const containsActive = section.items.some(
+    (item) =>
+      isActive(item.path) ||
+      (item.children || []).some((c) => isActive(c.path)),
+  )
+  const open = !section.collapsed || expanded.has(sectionKey) || containsActive
+  return (
+    <div className="sidebar-section">
+      <button
+        type="button"
+        className={'sidebar-section-title' + (section.collapsed ? ' is-collapsible' : '')}
+        onClick={section.collapsed ? () => toggleGroup(sectionKey) : undefined}
+        aria-expanded={open}
+      >
+        {labelText(section.titleKey)}
+        {section.collapsed && (
+          <span className="sidebar-section-caret">{open ? '▾' : '▸'}</span>
+        )}
+      </button>
+      {open &&
+        section.items.map((item) => (
+          <SidebarNode
+            key={item.path}
+            item={item}
+            isActive={isActive}
+            isExpanded={expanded.has(item.path)}
+            onToggle={toggleGroup}
+            labelText={labelText}
+            onClose={onClose}
+          />
+        ))}
+    </div>
+  )
 }
 
 function SidebarNode({ item, isActive, isExpanded, onToggle, labelText, onClose }: SidebarNodeProps) {

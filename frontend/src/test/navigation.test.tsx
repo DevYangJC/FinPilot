@@ -97,6 +97,14 @@ function renderAt(path: string) {
   )
 }
 
+/** 展开所有折叠组（老板模式：分析与研究/审计与监控默认折叠，点击组标题展开）。 */
+function expandAllGroups(container: HTMLElement) {
+  const buttons = container.querySelectorAll<HTMLButtonElement>(
+    '.sidebar-section-title.is-collapsible, .sidebar-nav-group',
+  )
+  buttons.forEach((b) => fireEvent.click(b))
+}
+
 /** 读取主内容区第一个 h1 的文本（页面标题），用于判定内容是否切换 */
 function mainH1(): string | null {
   const el = document.querySelector('main h1')
@@ -136,6 +144,9 @@ describe('导航：点击侧边栏后 URL 与页面内容同步切换', () => {
       await waitFor(() => expect(mainH1()).not.toBeNull())
       const h1Before = mainH1()
       expect(window.location.pathname).toBe('/dashboard')
+
+      // 老板模式下研究/审计组默认折叠，先展开所有组再找链接
+      expandAllGroups(container)
 
       // 找到侧边栏中指向目标路径的链接并点击
       const link = container.querySelector(
