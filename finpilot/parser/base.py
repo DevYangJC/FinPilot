@@ -10,9 +10,16 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
 
+import pandas as pd
+
 
 class ParserError(Exception):
     """文档解析统一异常：文件不存在、格式错误、解析失败等均包装为本异常。"""
+
+
+# 常见中文文档编码，按优先级尝试（CSV / 文本解析器共用，兼容
+# Windows gbk/gb18030 与 Unix utf-8 两种导出场景）
+CANDIDATE_ENCODINGS = ("utf-8", "utf-8-sig", "gbk", "gb18030", "latin-1")
 
 
 @dataclass
@@ -58,6 +65,17 @@ class BaseParser(ABC):
         if not os.path.isfile(file_path):
             raise ParserError(f"文件不存在: {file_path}")
         return os.path.basename(file_path)
+
+    @staticmethod
+    def _df_to_table(df: pd.DataFrame) -> list[list[str]]:
+        """DataFrame 转二维字符串列表，首行为列名。"""
+        # 无数据行时视为空表
+        if df.shape[0] == 0:
+            return []
+        rows: list[list[str]] = [df.columns.astype(str).tolist()]
+        for row in df.itertuples(index=False, name=None):
+            rows.append([str(v) for v in row])
+        return rows
 
     @abstractmethod
     def parse(self, file_path: str) -> ParsedDocument:

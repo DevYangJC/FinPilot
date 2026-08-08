@@ -15,6 +15,7 @@ import zhCnResource from '../i18n/locales/zh-CN/agent-chat.json'
 import enResource from '../i18n/locales/en/agent-chat.json'
 import { generateId } from '../utils/id'
 import { getConversation, type ConversationMessage } from '../api/conversations'
+import { api } from '../api/client'
 import { ICONS } from '../components/ui/Icons'
 import ReasoningChain from '../components/ReasoningChain'
 import MarkdownRenderer from '../components/MarkdownRenderer'
@@ -393,9 +394,8 @@ export default function AgentChatPage() {
   /* Fetch available models from backend */
   useEffect(() => {
     let cancelled = false
-    const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1'
-    fetch(`${baseUrl}/agent/models`, { credentials: 'include' })
-      .then((r) => r.json())
+    api.get('/agent/models')
+      .then((r) => r.data)
       .then((data) => {
         if (cancelled) return
         const models: ModelOption[] = data?.data || []

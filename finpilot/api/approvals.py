@@ -25,12 +25,9 @@ from sqlalchemy.orm import Session
 from finpilot.database.models import Approval, Report
 
 from .deps import get_db_session, require_admin, tenant_of
+from ._compat_helpers import ok as _ok  # noqa: F401
 
 router = APIRouter(prefix="/approvals", tags=["approvals"])
-
-
-def _ok(data: Any, message: str = "success") -> dict:
-    return {"code": 0, "message": message, "data": data}
 
 
 # 审批动作 -> 目标 Report.status

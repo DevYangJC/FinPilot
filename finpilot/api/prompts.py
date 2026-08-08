@@ -276,17 +276,17 @@ def import_prompts(
     created: list[dict[str, Any]] = []
     failed: list[dict[str, Any]] = []
 
+    # 一次性查询全部已存在模板名，避免循环内逐条 SELECT（N+1）
+    existing_names = {
+        name
+        for (name,) in db.query(PromptTemplate.name)
+        .filter(PromptTemplate.tenant_id == tenant_id)
+        .all()
+    }
+
     for idx, item in enumerate(body.items):
         try:
-            existing = (
-                db.query(PromptTemplate)
-                .filter(
-                    PromptTemplate.tenant_id == tenant_id,
-                    PromptTemplate.name == item.name,
-                )
-                .first()
-            )
-            name = f"{item.name} (导入)" if existing else item.name
+            name = f"{item.name} (导入)" if item.name in existing_names else item.name
 
             variables_json = (
                 json.dumps(item.variables, ensure_ascii=False) if item.variables else None
@@ -990,8 +990,10 @@ def evaluate_prompt(
             if match_type == "llm_judge" and body.use_llm:
                 try:
                     from finpilot.llm.client import LLMClient
+                    from finpilot.llm.config import get_default_config
 
-                    client = LLMClient()
+                    config = get_default_config(db)
+                    client = LLMClient(config)
                     output = client.chat(system_prompt=rendered, user_prompt=user_input)
                 except Exception:  # noqa: BLE001
                     output = rendered

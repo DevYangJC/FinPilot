@@ -574,7 +574,10 @@ def evaluate_prompt(
             if match_type == "llm_judge" and use_llm:
                 try:
                     from finpilot.llm.client import LLMClient
-                    client = LLMClient()
+                    from finpilot.llm.config import get_default_config
+
+                    config = get_default_config(db)
+                    client = LLMClient(config)
                     output = client.chat(system_prompt=rendered, user_prompt=user_input)
                 except Exception as exc:  # noqa: BLE001
                     logger.warning("evaluate_llm_failed", case=idx, error=str(exc))

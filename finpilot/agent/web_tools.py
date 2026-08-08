@@ -241,34 +241,31 @@ def fetch_url(ctx: ToolContext, **kwargs: Any) -> dict:
 
 
 def _extract_text(html: str, content_type: str) -> str:
-    """从 HTML 中粗提取正文文本（轻量去标签，不依赖 bs4）。"""
+    """从 HTML 中提取正文文本（用 bs4 替代手写正则，更健壮）。"""
     import re
 
     # 非 HTML 直接返回
     if "html" not in content_type.lower() and "<" not in html:
         return html
 
-    # 移除 script/style/noscript 块
-    cleaned = re.sub(r"<(script|style|noscript)[^>]*>.*?</\1>", "", html, flags=re.S | re.I)
-    # 移除所有标签
-    cleaned = re.sub(r"<[^>]+>", " ", cleaned)
-    # HTML 实体转义还原
-    entities = {
-        "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">",
-        "&quot;": '"', "&#39;": "'", "&apos;": "'",
-    }
-    for k, v in entities.items():
-        cleaned = cleaned.replace(k, v)
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup(["script", "style", "noscript"]):
+        tag.decompose()
+    text = soup.get_text(separator=" ")
     # 压缩空白
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    return cleaned
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def _extract_title(html: str) -> str:
     """从 HTML 提取 <title> 内容。"""
     import re
 
-    m = re.search(r"<title[^>]*>(.*?)</title>", html, flags=re.S | re.I)
-    if m:
-        return re.sub(r"\s+", " ", m.group(1)).strip()
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html, "html.parser")
+    title = soup.title
+    if title and title.string:
+        return re.sub(r"\s+", " ", title.string).strip()
     return ""

@@ -25,12 +25,9 @@ from finpilot.text2sql import NL2SQLEngine
 
 from .deps import get_current_user, get_db_session, tenant_of
 from .schemas import QueryRequest, QueryResponse
+from ._compat_helpers import ok as _ok  # noqa: F401
 
 router = APIRouter(prefix="/queries", tags=["queries"])
-
-
-def _ok(data, message: str = "ok", code: int = 0):
-    return {"code": code, "message": message, "data": data}
 
 
 # 单条查询记录持久化的 rows 截断上限，避免单条记录过大

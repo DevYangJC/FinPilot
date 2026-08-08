@@ -33,6 +33,7 @@ from typing import Any
 
 import httpx
 from sqlalchemy.orm import Session
+from tenacity import retry, stop_after_attempt, wait_exponential
 
 from finpilot.database.models import McpServerConfig
 
@@ -904,8 +905,13 @@ class McpConnectionManager:
         if not force and self._is_in_cooldown(server_id):
             raise McpConnectionError(f"MCP 服务器 {config.name} 连接冷却中（最近失败）")
 
-        last_exc: Exception | None = None
-        for attempt in range(self._max_retries):
+        @retry(
+            stop=stop_after_attempt(self._max_retries),
+            wait=wait_exponential(multiplier=self._retry_base_delay),
+            reraise=True,
+        )
+        async def _do_connect() -> McpClient:
+            """单次建连尝试；失败由 tenacity 按指数退避重试。"""
             client = McpClient(config)
             try:
                 await asyncio.wait_for(
@@ -928,31 +934,29 @@ class McpConnectionManager:
                     "mcp_connected",
                     server=config.name,
                     server_id=server_id,
-                    attempt=attempt + 1,
                 )
                 return client
             except Exception as exc:  # noqa: BLE001
-                last_exc = exc
                 logger.warning(
                     "mcp_connect_attempt_failed",
                     server=config.name,
-                    attempt=attempt + 1,
                     error=str(exc),
                 )
                 try:
                     await client.disconnect()
                 except Exception:  # noqa: BLE001
                     pass
-                if attempt < self._max_retries - 1:
-                    delay = self._retry_base_delay * (2**attempt)
-                    await asyncio.sleep(delay)
+                raise
 
-        # 最终失败：记录冷却期
-        self._failed_until[server_id] = time.monotonic() + self._failed_cooldown
-        self._update_status(db, config, "error")
-        raise McpConnectionError(
-            f"连接 MCP 服务器 {config.name} 失败（重试 {self._max_retries} 次）: {last_exc}"
-        )
+        try:
+            return await _do_connect()
+        except Exception as exc:  # noqa: BLE001
+            # 最终失败：记录冷却期
+            self._failed_until[server_id] = time.monotonic() + self._failed_cooldown
+            self._update_status(db, config, "error")
+            raise McpConnectionError(
+                f"连接 MCP 服务器 {config.name} 失败（重试 {self._max_retries} 次）: {exc}"
+            ) from exc
 
     async def disconnect_server(self, server_id: str) -> bool:
         """断开并移除指定服务器的连接."""

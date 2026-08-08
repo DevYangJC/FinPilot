@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import os
 import uuid
 from pathlib import Path
@@ -23,13 +24,9 @@ from finpilot.parser import ParserError, get_parser
 from finpilot.rag import RagService
 
 from .deps import get_current_user, get_db_session, tenant_of
+from ._compat_helpers import ok as _ok  # noqa: F401
 
 router = APIRouter(prefix="/documents", tags=["documents"])
-
-
-def _ok(data, message: str = "success") -> dict:
-    """统一 {code, message, data} 包装，与前端 ApiResponse<T> 对齐。"""
-    return {"code": 0, "message": message, "data": data}
 
 
 def _doc_to_dict(doc) -> dict:
@@ -203,19 +200,29 @@ async def upload_document(
     pages_count = 0
     tables_count = 0
 
-    # 读取文件内容并校验大小
-    content = await file.read()
-    if len(content) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="文件超过 50MB 限制",
-        )
-
     # 保存到上传目录，用 uuid 避免重名
     ext = os.path.splitext(file.filename or "")[1]
     saved_name = f"{uuid.uuid4().hex}{ext}"
     saved_path = UPLOAD_DIR / saved_name
-    saved_path.write_bytes(content)
+
+    # 流式分块写入，避免整个文件驻留内存；超限立即中止并清理残留
+    size = 0
+    try:
+        with open(str(saved_path), "wb") as f:
+            while True:
+                chunk = await file.read(1024 * 1024)  # 1MB 分块
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > MAX_FILE_SIZE:
+                    raise HTTPException(
+                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        detail="文件超过 50MB 限制",
+                    )
+                f.write(chunk)
+    except HTTPException:
+        saved_path.unlink(missing_ok=True)
+        raise
 
     tenant_id = tenant_of(current_user)
     # 创建文档记录（状态 pending）
@@ -224,15 +231,15 @@ async def upload_document(
         filename=file.filename or saved_name,
         file_path=str(saved_path),
         file_type=ext.lstrip(".").lower(),
-        file_size=len(content),
+        file_size=size,
         tenant_id=tenant_id,
         uploaded_by=current_user["user_id"],
     )
 
-    # 解析文档
+    # 解析文档（CPU 密集，放线程池避免阻塞事件循环）
     try:
         parser = get_parser(str(saved_path))
-        parsed = parser.parse(str(saved_path))
+        parsed = await asyncio.to_thread(parser.parse, str(saved_path))
         pages_count = len(getattr(parsed, "pages", []) or [])
         # 某些 parser 在 page 上挂 tables 字段
         for p in getattr(parsed, "pages", []) or []:
@@ -260,7 +267,7 @@ async def upload_document(
                 payload={
                     "filename": file.filename or saved_name,
                     "file_type": ext.lstrip(".").lower(),
-                    "file_size": len(content),
+                    "file_size": size,
                     "pages": 0,
                     "tables": 0,
                     "error": parse_error,
@@ -314,7 +321,7 @@ async def upload_document(
             payload={
                 "filename": file.filename or saved_name,
                 "file_type": ext.lstrip(".").lower(),
-                "file_size": len(content),
+                "file_size": size,
                 "pages": pages_count,
                 "tables": tables_count,
                 "structured_accounts": structured_accounts,

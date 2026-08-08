@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from finpilot.services.three_statement_engine import ThreeStatementEngine
+from ._compat_helpers import ok as _ok  # noqa: F401
 
 router = APIRouter(prefix="/projection", tags=["projection"])
 
@@ -47,10 +48,6 @@ class AssumptionSaveRequest(BaseModel):
     name: str
     parameters: dict
     periods: int = 4
-
-
-def _ok(data):
-    return {"code": 0, "message": "ok", "data": data}
 
 
 def _df_to_dicts(df):

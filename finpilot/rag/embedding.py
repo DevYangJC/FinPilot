@@ -61,6 +61,29 @@ def _openai_embed(config: LLMConfig, text: str) -> list[float]:
     return list(resp.data[0].embedding)
 
 
+def _openai_embed_batch(config: LLMConfig, texts: list[str]) -> list[list[float]]:
+    """一次请求批量生成向量（OpenAI 兼容 API 原生支持数组入参，顺序与输入一致）"""
+    client = OpenAI(
+        base_url=config.base_url,
+        api_key=config.api_key or "not-required",
+        timeout=_TIMEOUT * 3,  # 批量请求耗时更长，放宽超时
+    )
+    model = config.model_name
+    if config.provider_type == "openai" and "embed" not in model.lower():
+        model = "text-embedding-3-small"
+    resp = client.embeddings.create(model=model, input=texts)
+    return [list(d.embedding) for d in resp.data]
+
+
+def _ollama_embed_batch(config: LLMConfig, texts: list[str]) -> list[list[float]]:
+    """调用 Ollama 原生 /api/embed 批量接口；旧版 Ollama 无此接口时抛错由上层降级"""
+    url = f"{_ollama_root(config.base_url)}/api/embed"
+    with httpx.Client(timeout=_TIMEOUT * 3) as client:
+        resp = client.post(url, json={"model": config.model_name, "input": texts})
+        resp.raise_for_status()
+        return [list(e) for e in resp.json()["embeddings"]]
+
+
 def _pseudo_embed(text: str, dim: int = _PSEUDO_DIM) -> list[float]:
     """基于 hash 的伪向量（调试降级用）：确定性，相同文本得到相同向量。
 
@@ -113,5 +136,26 @@ def embed(text: str, db=None) -> list[float]:
 
 
 def embed_batch(texts: list[str], db=None) -> list[list[float]]:
-    """批量生成向量：逐条调用 embed，保证降级策略与单条一致"""
+    """批量生成向量：优先一次批量请求，失败降级逐条，保证与 embed 的降级策略一致"""
+    if not texts:
+        return []
+    config = _load_config(db)
+
+    # 1. Ollama 批量优先（本地零成本，一次请求生成全部向量）
+    if config and config.provider_type == "ollama":
+        try:
+            return _ollama_embed_batch(config, texts)
+        except Exception as exc:
+            logger.warning("Ollama 批量 embedding 失败，降级逐条: %s", exc)
+
+    # 2. OpenAI 兼容批量（需 api_key）
+    if config and config.api_key:
+        try:
+            return _openai_embed_batch(config, texts)
+        except openai.OpenAIError as exc:
+            logger.warning("OpenAI 批量 embedding 失败，降级逐条: %s", exc)
+        except Exception as exc:
+            logger.warning("OpenAI 批量 embedding 异常，降级逐条: %s", exc)
+
+    # 3. 逐条降级（内部仍按 Ollama -> OpenAI -> 伪向量逐条兜底）
     return [embed(t, db) for t in texts]

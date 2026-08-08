@@ -63,79 +63,80 @@ def _make_data_table(
 # ---------------------------------------------------------------------------
 
 
-def export_balance_sheet(bs, output_path: str) -> str:
+def _export_statement(
+    title: str,
+    subtitle: str,
+    items: list[tuple[str, Any]],
+    output_path: str,
+    header_color: str = "#1a237e",
+) -> str:
+    """渲染单张"科目-金额"两列表格报表 PDF（三表导出共用）。"""
     doc = SimpleDocTemplate(output_path, pagesize=A4, leftMargin=20*mm, rightMargin=20*mm, topMargin=15*mm)
     styles = getSampleStyleSheet()
     story = [
-        Paragraph("Balance Sheet", styles["Title"]),
-        Paragraph(f"As of: {bs.period_end.strftime('%Y-%m-%d') if hasattr(bs, 'period_end') else 'N/A'}", styles["Normal"]),
+        Paragraph(title, styles["Title"]),
+        Paragraph(subtitle, styles["Normal"]),
         Spacer(1, 8 * mm),
-    ]
-    items = [
-        ("Current Assets", bs.current_assets if bs else 0),
-        ("Non-Current Assets", bs.non_current_assets if bs else 0),
-        ("Total Assets", bs.total_assets if bs else 0),
-        ("Current Liabilities", bs.current_liabilities if bs else 0),
-        ("Non-Current Liabilities", bs.non_current_liabilities if bs else 0),
-        ("Total Liabilities", bs.total_liabilities if bs else 0),
-        ("Total Equity", bs.total_equity if bs else 0),
-        ("Retained Earnings", bs.retained_earnings if bs else 0),
     ]
     data = [["Item", "Amount"]]
     for name, val in items:
         data.append([name, f"{val:,.2f}"])
-    story.append(_make_table(data))
+    story.append(_make_table(data, header_color))
     doc.build(story)
     return output_path
+
+
+def export_balance_sheet(bs, output_path: str) -> str:
+    return _export_statement(
+        "Balance Sheet",
+        f"As of: {bs.period_end.strftime('%Y-%m-%d') if hasattr(bs, 'period_end') else 'N/A'}",
+        [
+            ("Current Assets", bs.current_assets if bs else 0),
+            ("Non-Current Assets", bs.non_current_assets if bs else 0),
+            ("Total Assets", bs.total_assets if bs else 0),
+            ("Current Liabilities", bs.current_liabilities if bs else 0),
+            ("Non-Current Liabilities", bs.non_current_liabilities if bs else 0),
+            ("Total Liabilities", bs.total_liabilities if bs else 0),
+            ("Total Equity", bs.total_equity if bs else 0),
+            ("Retained Earnings", bs.retained_earnings if bs else 0),
+        ],
+        output_path,
+    )
 
 
 def export_income_statement(ist, output_path: str) -> str:
-    doc = SimpleDocTemplate(output_path, pagesize=A4, leftMargin=20*mm, rightMargin=20*mm, topMargin=15*mm)
-    styles = getSampleStyleSheet()
-    story = [
-        Paragraph("Income Statement", styles["Title"]),
-        Paragraph(f"Period ending: {ist.period_end.strftime('%Y-%m-%d') if hasattr(ist, 'period_end') else 'N/A'}", styles["Normal"]),
-        Spacer(1, 8 * mm),
-    ]
-    items = [
-        ("Revenue", ist.revenue if ist else 0),
-        ("Operating Cost", ist.operating_cost if ist else 0),
-        ("Gross Profit", ist.gross_profit if ist else 0),
-        ("Operating Expenses", ist.operating_expenses if ist else 0),
-        ("Operating Income", ist.operating_income if ist else 0),
-        ("Net Income", ist.net_income if ist else 0),
-        ("EPS", ist.eps if ist else 0),
-    ]
-    data = [["Item", "Amount"]]
-    for name, val in items:
-        data.append([name, f"{val:,.2f}"])
-    story.append(_make_table(data, "#2e7d32"))
-    doc.build(story)
-    return output_path
+    return _export_statement(
+        "Income Statement",
+        f"Period ending: {ist.period_end.strftime('%Y-%m-%d') if hasattr(ist, 'period_end') else 'N/A'}",
+        [
+            ("Revenue", ist.revenue if ist else 0),
+            ("Operating Cost", ist.operating_cost if ist else 0),
+            ("Gross Profit", ist.gross_profit if ist else 0),
+            ("Operating Expenses", ist.operating_expenses if ist else 0),
+            ("Operating Income", ist.operating_income if ist else 0),
+            ("Net Income", ist.net_income if ist else 0),
+            ("EPS", ist.eps if ist else 0),
+        ],
+        output_path,
+        header_color="#2e7d32",
+    )
 
 
 def export_cash_flow(cfs, output_path: str) -> str:
-    doc = SimpleDocTemplate(output_path, pagesize=A4, leftMargin=20*mm, rightMargin=20*mm, topMargin=15*mm)
-    styles = getSampleStyleSheet()
-    story = [
-        Paragraph("Cash Flow Statement", styles["Title"]),
-        Paragraph(f"Period ending: {cfs.period_end.strftime('%Y-%m-%d') if hasattr(cfs, 'period_end') else 'N/A'}", styles["Normal"]),
-        Spacer(1, 8 * mm),
-    ]
-    items = [
-        ("Operating Activities", cfs.operating_activities if cfs else 0),
-        ("Investing Activities", cfs.investing_activities if cfs else 0),
-        ("Financing Activities", cfs.financing_activities if cfs else 0),
-        ("Net Cash Change", cfs.net_cash_change if cfs else 0),
-        ("Beginning Cash", cfs.beginning_cash if cfs else 0),
-        ("Ending Cash", cfs.ending_cash if cfs else 0),
-    ]
-    data = [["Item", "Amount"]]
-    for name, val in items:
-        data.append([name, f"{val:,.2f}"])
-    story.append(_make_table(data, "#e65100"))
-    doc.build(story)
-    return output_path
+    return _export_statement(
+        "Cash Flow Statement",
+        f"Period ending: {cfs.period_end.strftime('%Y-%m-%d') if hasattr(cfs, 'period_end') else 'N/A'}",
+        [
+            ("Operating Activities", cfs.operating_activities if cfs else 0),
+            ("Investing Activities", cfs.investing_activities if cfs else 0),
+            ("Financing Activities", cfs.financing_activities if cfs else 0),
+            ("Net Cash Change", cfs.net_cash_change if cfs else 0),
+            ("Beginning Cash", cfs.beginning_cash if cfs else 0),
+            ("Ending Cash", cfs.ending_cash if cfs else 0),
+        ],
+        output_path,
+        header_color="#e65100",
+    )
 
 
 # ---------------------------------------------------------------------------

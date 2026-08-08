@@ -34,6 +34,7 @@ from finpilot.llm.config import invalidate_cache
 
 from .deps import get_db_session, require_admin
 from .schemas import LlmProviderRequest
+from ._compat_helpers import ok as _ok  # noqa: F401
 
 router = APIRouter(prefix="/llm-providers", tags=["llm-providers"])
 
@@ -41,10 +42,6 @@ router = APIRouter(prefix="/llm-providers", tags=["llm-providers"])
 # ---------------------------------------------------------------------------
 # 响应包装工具：统一 {code, message, data} 格式（与前端 DataResponse<T> 对齐）
 # ---------------------------------------------------------------------------
-def _ok(data: Any, message: str = "success") -> dict:
-    return {"code": 0, "message": message, "data": data}
-
-
 def _provider_dict(p: LlmProvider) -> dict:
     """供应商 ORM -> dict（不回传明文 api_key）。
 

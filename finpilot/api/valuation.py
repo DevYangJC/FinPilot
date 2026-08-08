@@ -188,6 +188,7 @@ def run_debate(
         question=body.question,
         financial_data=body.financial_data,
         tenant_id=current_user.get("tenant_id") or str(current_user.get("user_id", "default")),
+        db=db,
     )
     return {"code": 0, "message": "ok", "data": asdict(result)}
 
@@ -235,6 +236,7 @@ def multi_round_debate(
 def score_arguments(
     body: ScoreArgumentsRequest,
     current_user: dict = Depends(require_scope("valuation:execute")),
+    db: Session = Depends(get_db_session),
 ) -> dict[str, Any]:
     """对辩论论点进行多维度评分."""
     from finpilot.services.debate_service import score_arguments as _score_arguments
@@ -244,6 +246,7 @@ def score_arguments(
         arguments=arguments,
         question=body.question,
         financial_data=body.financial_data,
+        db=db,
     )
     return {"code": 0, "message": "ok", "data": result}
 

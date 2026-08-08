@@ -5,10 +5,7 @@ Windows（gbk/gb18030）与 Unix（utf-8）导出场景。
 """
 from __future__ import annotations
 
-from .base import BaseParser, ParsedDocument, ParsedPage, ParserError
-
-# 常见中文文本编码，按优先级尝试
-_CANDIDATE_ENCODINGS = ("utf-8", "utf-8-sig", "gbk", "gb18030", "latin-1")
+from .base import CANDIDATE_ENCODINGS, BaseParser, ParsedDocument, ParsedPage, ParserError
 
 
 class TextParser(BaseParser):
@@ -19,7 +16,7 @@ class TextParser(BaseParser):
 
         last_err: Exception | None = None
         text: str | None = None
-        for enc in _CANDIDATE_ENCODINGS:
+        for enc in CANDIDATE_ENCODINGS:
             try:
                 with open(file_path, "r", encoding=enc) as fp:
                     text = fp.read()

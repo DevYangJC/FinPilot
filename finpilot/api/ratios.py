@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from finpilot.services.financial_ratios import engine, RatioResult
+from ._compat_helpers import ok as _ok  # noqa: F401
 
 router = APIRouter(prefix="/ratios", tags=["ratios"])
 
@@ -47,11 +48,6 @@ class FinancialDataInput(BaseModel):
     enterprise_value: float | None = None
     dividends: float | None = None
     stock_price: float | None = None
-
-
-def _ok(data):
-    """统一成功响应格式。"""
-    return {"code": 0, "message": "ok", "data": data}
 
 
 def _ratio_to_dict(r: RatioResult) -> dict:

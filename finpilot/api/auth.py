@@ -58,6 +58,7 @@ from .deps import (
 )
 from .rate_limit import limiter
 from .schemas import LoginRequest, RegisterRequest
+from ._compat_helpers import ok as _ok  # noqa: F401
 
 logger = get_logger(__name__)
 
@@ -72,11 +73,6 @@ CHALLENGE_TTL = 300
 TOTP_SETUP_TTL = 300
 TOTP_ISSUER = "FinPilot"
 BACKUP_CODE_COUNT = 8
-
-
-def _ok(data, message: str = "ok", code: int = 0):
-    """统一 {code, message, data} 包装"""
-    return {"code": code, "message": message, "data": data}
 
 
 def _resolve_user_identifier(login_req: LoginRequest):
@@ -629,8 +625,7 @@ async def change_password(
     if not re.search(r'[A-Za-z]', new_password) or not re.search(r'[0-9]', new_password):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="密码必须包含字母和数字")
     user = crud.get_user_by_email(db, current_user.get("email", ""))
-    ok, _ = verify_password(current_password, user.password_hash or "")
-    if not user or not ok:
+    if not user or not verify_password(current_password, user.password_hash or "")[0]:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="当前密码错误")
     # 直接写入新密码哈希（新 argon2 参数自动生效，无需单独升级旧哈希）
     user.password_hash = hash_password(new_password)

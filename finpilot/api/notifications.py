@@ -20,12 +20,9 @@ from sqlalchemy.orm import Session
 from finpilot.database.models import Notification
 
 from .deps import get_current_user, get_db_session, tenant_of
+from ._compat_helpers import ok as _ok  # noqa: F401
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
-
-
-def _ok(data: Any, message: str = "success") -> dict:
-    return {"code": 0, "message": message, "data": data}
 
 
 def _serialize(n: Notification) -> dict:

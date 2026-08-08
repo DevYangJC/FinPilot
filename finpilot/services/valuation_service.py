@@ -18,6 +18,7 @@ from finpilot.shared.financial_utils import (
     mean as _mean,
     std_dev as _std_dev,
     percentile as _percentile,
+    safe_div as _safe_div,
 )
 
 
@@ -432,11 +433,6 @@ def comparable_company_analysis(target_metrics: dict[str, Any], peers: list[dict
     Returns:
         ``{peer_multiples, target_implied_values, valuation_range}``
     """
-
-    def _safe_div(a: float | None, b: float | None) -> float | None:
-        if a is None or b is None or b == 0:
-            return None
-        return a / b
 
     peer_multiples: list[dict[str, Any]] = []
     pe_list: list[float] = []

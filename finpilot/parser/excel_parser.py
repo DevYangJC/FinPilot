@@ -66,14 +66,3 @@ class ExcelParser(BaseParser):
                 "sheet_count": len(sheet_names),
             },
         )
-
-    @staticmethod
-    def _df_to_table(df: pd.DataFrame) -> list[list[str]]:
-        """DataFrame 转二维字符串列表，首行为列名。"""
-        # 无数据行时视为空表
-        if df.shape[0] == 0:
-            return []
-        rows: list[list[str]] = [df.columns.astype(str).tolist()]
-        for row in df.itertuples(index=False, name=None):
-            rows.append([str(v) for v in row])
-        return rows

@@ -32,6 +32,7 @@ from finpilot.core.reconciliation import run_full_audit
 from finpilot.core.pdf_export import export_balance_sheet, export_income_statement, export_cash_flow, export_projection_pdf
 from finpilot.database.models import BalanceSheet, IncomeStatement, CashFlowStatement
 from finpilot.core.permissions import Permission, require_permission
+from ._compat_helpers import ok as _ok  # noqa: F401
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -39,10 +40,6 @@ router = APIRouter(prefix="/reports", tags=["reports"])
 # ---------------------------------------------------------------------------
 # 响应包装 & 序列化
 # ---------------------------------------------------------------------------
-
-
-def _ok(data: Any, message: str = "ok") -> dict[str, Any]:
-    return {"code": 0, "message": message, "data": data}
 
 
 def _report_to_dict(r: ReportORM) -> dict[str, Any]:
@@ -402,6 +399,7 @@ def export_pdf_report(
     _perm: dict = Depends(require_permission(Permission.VIEW_FINANCIALS)),
 ) -> dict[str, Any]:
     """导出三表 PDF（balance_sheet / income_statement / cash_flow）。"""
+    import os
     import tempfile
     from fastapi.responses import FileResponse
 
@@ -426,7 +424,9 @@ def export_pdf_report(
     if not stmt:
         raise HTTPException(status_code=404, detail=f"{report_type} 无数据")
 
-    output_path = tempfile.mktemp(suffix=".pdf")
+    # mkstemp 避免 mktemp 的竞态（攻击者可预测路径预创建符号链接）
+    fd, output_path = tempfile.mkstemp(suffix=".pdf")
+    os.close(fd)
     fn_map[report_type](stmt, output_path)
     return FileResponse(output_path, media_type="application/pdf", filename=f"{report_type}_{year or 'latest'}.pdf")
 
@@ -450,13 +450,16 @@ def export_projection_pdf_endpoint(
     _perm: dict = Depends(require_permission(Permission.VIEW_FINANCIALS)),
 ) -> FileResponse:
     """接收三表联动投影 JSON 数据，生成格式化多页 PDF 并返回文件。"""
+    import os
     import tempfile
 
     # 校验三表非空
     if not req.is_df or not req.bs_df or not req.cf_df:
         raise HTTPException(status_code=400, detail="is_df / bs_df / cf_df 均不能为空")
 
-    output_path = tempfile.mktemp(suffix=".pdf")
+    # mkstemp 避免 mktemp 的竞态（攻击者可预测路径预创建符号链接）
+    fd, output_path = tempfile.mkstemp(suffix=".pdf")
+    os.close(fd)
     result_path = export_projection_pdf(
         is_df=req.is_df,
         bs_df=req.bs_df,

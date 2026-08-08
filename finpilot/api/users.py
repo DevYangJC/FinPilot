@@ -21,12 +21,9 @@ from finpilot.database import crud
 from finpilot.database.models import User
 
 from .deps import get_db_session, hash_password, require_admin
+from ._compat_helpers import ok as _ok  # noqa: F401
 
 router = APIRouter(prefix="/users", tags=["users"])
-
-
-def _ok(data: Any, message: str = "success") -> dict:
-    return {"code": 0, "message": message, "data": data}
 
 
 def _user_dict(u: User) -> dict:

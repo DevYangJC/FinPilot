@@ -23,7 +23,9 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    // 生产默认不生成 sourcemap（减小体积、避免源码公开）；需要排查线上问题时
+    // 显式设置环境变量 GENERATE_SOURCEMAP=1 再构建
+    sourcemap: process.env.GENERATE_SOURCEMAP === '1',
     target: 'es2020',
     cssMinify: 'lightningcss',
     rollupOptions: {

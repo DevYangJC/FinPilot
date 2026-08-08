@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from finpilot.llm.client import LLMClient
+from finpilot.llm.config import get_default_config
 from finpilot.llm import LLMUnavailableError
 
 logger = logging.getLogger(__name__)
@@ -114,6 +115,7 @@ def run_debate(
     question: str,
     financial_data: dict[str, Any],
     tenant_id: str | None = None,
+    db: Any = None,
 ) -> DebateArguments:
     """执行看涨/看跌辩论分析.
 
@@ -149,7 +151,10 @@ def run_debate(
     result = DebateArguments()
 
     try:
-        client = LLMClient()
+        config = get_default_config(db) if db is not None else None
+        if config is None:
+            raise LLMUnavailableError("LLM 配置不可用")
+        client = LLMClient(config)
         user_prompt = f"分析问题：{question}\n\n财务数据：\n{data_text}"
 
         # 1. 看涨分析
@@ -500,7 +505,9 @@ def run_multi_round_debate(
 
     client: LLMClient | None = None
     try:
-        client = LLMClient()
+        config = get_default_config(db) if db is not None else None
+        if config is not None:
+            client = LLMClient(config)
     except Exception as exc:  # noqa: BLE001
         logger.warning("multi_round_debate_llm_init_failed", error=str(exc))
         client = None
@@ -619,7 +626,7 @@ def run_multi_round_debate(
 
     # 论点评分
     try:
-        argument_scores = score_arguments(all_arguments, question, financial_data)
+        argument_scores = score_arguments(all_arguments, question, financial_data, db=db)
     except Exception as exc:  # noqa: BLE001
         logger.warning("multi_round_scoring_failed", error=str(exc))
         argument_scores = [_default_score(a) for a in all_arguments]
@@ -651,6 +658,7 @@ def score_arguments(
     arguments: list[DebateArgument],
     question: str,
     financial_data: dict[str, Any],
+    db: Any = None,
 ) -> list[dict[str, Any]]:
     """使用 LLM 对每个论点打分.
 
@@ -691,7 +699,10 @@ def score_arguments(
     # 尝试 LLM 批量评分
     llm_scores: dict[int, dict[str, Any]] = {}
     try:
-        client = LLMClient()
+        config = get_default_config(db) if db is not None else None
+        if config is None:
+            raise LLMUnavailableError("LLM 配置不可用")
+        client = LLMClient(config)
         arg_text = "\n".join(
             f"[论点 {i + 1}] {a.point}（数据支撑: {'; '.join(a.supporting_data) or '无'}）"
             for i, a in enumerate(arguments)
