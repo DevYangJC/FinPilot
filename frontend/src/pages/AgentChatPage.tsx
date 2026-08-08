@@ -64,12 +64,12 @@ interface UploadedFile {
 /* ------------------------------------------------------------------ */
 
 const SUGGESTION_KEYS = [
-  'revenue',
-  'netMargin',
-  'assetTurnover',
-  'liquidity',
-  'receivables',
-  'pendingReports',
+  'cashflow',
+  'closing',
+  'anomaly',
+  'budget',
+  'report',
+  'pendingApprovals',
 ] as const
 
 interface ModelOption {

@@ -87,6 +87,8 @@ _EXTENSION_ROUTERS: list[tuple[str, str]] = [
     (".reflections", "router"),
     (".access_policies", "router"),
     (".hitl", "router"),
+    # 虚拟财务部门：账务核算层（凭证/期间/总账/试算）
+    (".accounting", "router"),
     (".eval", "router"),
     (".prompt_ab_tests", "router"),
     (".prompt_few_shot", "router"),
@@ -209,6 +211,15 @@ def configure_middleware(app: FastAPI) -> None:
                 seed_default_prompts("default", _db)
         except Exception as exc:  # noqa: BLE001
             logger.warning("seed_default_prompts_failed: %s", exc)
+        # 4b. 播种标准科目表（虚拟财务部门核算基础；仅首次）
+        try:
+            from finpilot.services.accounting import seed_default_accounts
+            with SessionLocal() as _db:
+                n = seed_default_accounts(_db, "default")
+                if n:
+                    logger.info("seeded_default_accounts: %d", n)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("seed_default_accounts_failed: %s", exc)
         # 5. 系统设置接入限流：rate_limit_per_minute（默认 100）覆盖 limiter 全局限制
         try:
             from limits import parse_many

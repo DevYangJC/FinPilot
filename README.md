@@ -16,7 +16,7 @@
 [![LangGraph](https://img.shields.io/badge/LangGraph-1.x-1C3C3C.svg?style=flat-square)](https://github.com/langchain-ai/langgraph)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-1E5BFF.svg?style=flat-square)](CONTRIBUTING.md)
 
-**Natural-language access to your financial data — with computed, traceable, and auditable results.**
+**Your virtual finance department — bookkeeping, budgeting, treasury, tax, reporting and audit, in one conversation with your boss.**
 
 [Quick Start](#quick-start) · [Core Capabilities](#core-capabilities) · [Product Showcase](#product-showcase) · [Key Differentiators](#key-differentiators) · [Technology Stack](#technology-stack) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
@@ -34,7 +34,7 @@
 
 ## Overview
 
-FinPilot is an open-source, enterprise-ready AI financial analysis platform. It connects large language models to your financial data through a structured agent pipeline, enabling finance teams to:
+FinPilot is an open-source, enterprise-ready **virtual finance department** — a multi-agent system that replaces the finance function of a company (management accounting, bookkeeping, budgeting, treasury, reporting, audit). It is built for business owners and decision makers: you speak business language, the department (led by a virtual CFO coordinating specialist agents) does the accounting and reports back with computed, traceable, and auditable results. FinPilot enables you to:
 
 - **Query data in plain language** — natural-language questions are translated into SQL and executed against your database.
 - **Automate report generation** — template-based report generation with subscription push and approval workflows.

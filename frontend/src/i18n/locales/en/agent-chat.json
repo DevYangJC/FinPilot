@@ -1,18 +1,18 @@
 {
-  "title": "Intelligent Analytics Terminal",
-  "subtitle": "Query financial data in natural language | AI-driven report analysis",
+  "title": "Finance Department Chat",
+  "subtitle": "Assign tasks to your virtual finance department | bookkeeping · budget · treasury · reporting · audit",
   "newChat": "New Chat",
   "empty": {
-    "title": "Financial Intelligent Analysis",
-    "desc": "Ask financial questions to query revenue, margins, debt ratios and other key metrics, or generate analysis reports."
+    "title": "Assign a task to your finance department",
+    "desc": "Ask in plain business language, e.g. “Do we have enough cash for payroll this month?” “Is last quarter closed?” “Any abnormal large payments?” The department books, analyzes and reports automatically."
   },
   "suggestions": {
-    "revenue": "Monthly revenue and YoY change",
-    "netMargin": "Latest quarterly net profit margin",
-    "assetTurnover": "Total asset turnover trend analysis",
-    "liquidity": "Current ratio and quick ratio",
-    "receivables": "Accounts receivable aging distribution",
-    "pendingReports": "Recent reports pending approval"
+    "cashflow": "Do we have enough cash for payroll this month?",
+    "closing": "Is last quarter closed?",
+    "anomaly": "Any abnormal large payments recently?",
+    "budget": "How do expenses compare to budget?",
+    "report": "Produce a monthly management report",
+    "pendingApprovals": "What approvals are pending?"
   },
   "refine": {
     "regenerate": "Regenerate",

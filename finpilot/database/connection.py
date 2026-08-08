@@ -113,6 +113,10 @@ _SCHEMA_PATCH_COLUMNS: list[tuple[str, str, str]] = [
     ("api_keys", "expires_at", "DATETIME"),
     ("api_keys", "rotated_from", "INTEGER"),
     ("api_keys", "updated_at", "DATETIME"),
+    # === 迁移 a1b2c3d4e5f6（virtual_finance_dept）===
+    # journal_entries 归属凭证头与会计期间（可空，兼容历史裸分录）
+    ("journal_entries", "journal_id", "INTEGER"),
+    ("journal_entries", "period_id", "INTEGER"),
 ]
 
 

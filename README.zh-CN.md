@@ -4,9 +4,9 @@
 
 <div align="center">
 
-# FinPilot · 企业级 AI 财务分析平台
+# FinPilot · 虚拟财务部门
 
-**面向企业的开源 AI 财务分析平台**
+**面向老板的开源虚拟财务部门**
 
 [![License](https://img.shields.io/badge/license-MIT-1E5BFF.svg?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%20–%203.13-3776AB.svg?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
@@ -15,7 +15,7 @@
 [![LangGraph](https://img.shields.io/badge/LangGraph-1.x-1C3C3C.svg?style=flat-square)](https://github.com/langchain-ai/langgraph)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-1E5BFF.svg?style=flat-square)](CONTRIBUTING.md)
 
-**用自然语言查询财务数据，得到可计算、可追溯、可审计的结果。**
+**记账、预算、资金、税务、报表、审计，一次对话全部搞定 —— 你的虚拟财务部门。**
 
 [快速开始](#快速开始) · [核心能力](#核心能力) · [产品展示](#产品展示) · [核心优势](#核心优势) · [技术栈](#技术栈) · [路线图](#路线图) · [贡献指南](#贡献指南)
 
@@ -27,7 +27,7 @@
 
 ## 产品概述
 
-FinPilot 是一个开源、面向企业级的 AI 财务分析平台。平台通过结构化智能体（Agent）流水线，将大语言模型与您的财务数据连接，帮助财务团队实现：
+FinPilot 是一个开源、面向企业级的**虚拟财务部门**——用多智能体系统替代公司的财务职能（管理会计、核算、预算、资金、报表、审计）。它直接面向老板与决策者：您用业务语言下达任务，部门（虚拟 CFO 协调各职能智能体）自动完成核算并汇报，所有结果由代码计算、可追溯、可审计。FinPilot 让您实现：
 
 - **自然语言数据查询** — 将自然语言问题翻译为 SQL，并在数据库中真实执行；
 - **报告自动生成** — 基于模板生成分析报告，支持订阅推送与审批流程；

@@ -748,6 +748,9 @@ class JournalEntry(Base, TenantMixin):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     entry_date: Mapped[datetime] = mapped_column(DateTime, index=True)
     account_id: Mapped[Optional[int]] = mapped_column(ForeignKey("accounts.id", ondelete="SET NULL"))
+    # 凭证头 / 会计期间归属（新账务模型，兼容历史裸分录行：可空）
+    journal_id: Mapped[Optional[int]] = mapped_column(ForeignKey("posting_journals.id", ondelete="CASCADE"), index=True)
+    period_id: Mapped[Optional[int]] = mapped_column(ForeignKey("accounting_periods.id", ondelete="SET NULL"), index=True)
     description: Mapped[Optional[str]] = mapped_column(String(500))
     debit_amount: Mapped[float] = mapped_column(Float, default=0.0)
     credit_amount: Mapped[float] = mapped_column(Float, default=0.0)
@@ -757,10 +760,58 @@ class JournalEntry(Base, TenantMixin):
 
     # 关系
     account = relationship("Account", back_populates="journal_entries")
+    journal = relationship("PostingJournal", back_populates="lines", foreign_keys=[journal_id])
 
     def __repr__(self) -> str:
         return (f"<JournalEntry(id={self.id}, date='{self.entry_date}', "
                 f"debit={self.debit_amount}, credit={self.credit_amount})>")
+
+
+class AccountingPeriod(Base, TenantMixin):
+    """会计期间 — 开账/结账控制（参考 Tryton account.period 模型）。
+
+    结账后禁止新增/修改分录，保证已披露期间数据不可变。
+    """
+    __tablename__ = "accounting_periods"
+    __table_args__ = (
+        Index("ix_accounting_periods_tenant_name", "tenant_id", "name", unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(32))                 # 如 2026-08
+    start_date: Mapped[datetime] = mapped_column(DateTime)
+    end_date: Mapped[datetime] = mapped_column(DateTime)
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open / closed
+    closed_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    closed_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class PostingJournal(Base, TenantMixin):
+    """记账凭证头 — 聚合一组复式分录（参考 Tryton account.move 模型）。
+
+    老板视角的"一笔账"：凭证号 + 期间 + 借贷合计；分录行在 journal_entries 表。
+    """
+    __tablename__ = "posting_journals"
+    __table_args__ = (
+        Index("ix_posting_journals_tenant_number", "tenant_id", "journal_number", unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    journal_number: Mapped[str] = mapped_column(String(32))       # 如 JZ-2026-0001
+    period_id: Mapped[Optional[int]] = mapped_column(ForeignKey("accounting_periods.id", ondelete="SET NULL"))
+    entry_date: Mapped[datetime] = mapped_column(DateTime)
+    description: Mapped[Optional[str]] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(16), default="posted")  # draft / posted / cancelled
+    total_debit: Mapped[float] = mapped_column(Float, default=0.0)
+    total_credit: Mapped[float] = mapped_column(Float, default=0.0)
+    posted_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    posted_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    created_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    # 关系：凭证头下的分录行
+    lines = relationship("JournalEntry", back_populates="journal", foreign_keys="[JournalEntry.journal_id]")
 
 
 class Invoice(Base, TenantMixin):
