@@ -47,6 +47,16 @@ def seed_default_accounts(db: Session, tenant_id: str) -> int:
     return len(DEFAULT_ACCOUNTS)
 
 
+def resolve_account_codes(db: Session, tenant_id: str) -> dict[str, Account]:
+    """租户科目编码 → Account 映射（对话工具用）。"""
+    rows = (
+        db.query(Account)
+        .filter(Account.tenant_id == tenant_id, Account.is_active.is_(True))
+        .all()
+    )
+    return {a.code: a for a in rows}
+
+
 def _period_name(d: _dt.date) -> str:
     return f"{d.year:04d}-{d.month:02d}"
 

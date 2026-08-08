@@ -82,6 +82,12 @@ class ToolRegistry:
         """按名获取工具规格，不存在返回 None。"""
         return self._tools.get(name)
 
+    def make_context(
+        self, db: Any = None, tenant_id: str = "default", user_id: Optional[str] = None
+    ) -> ToolContext:
+        """构造工具上下文（部门编排/工具直调用）。"""
+        return ToolContext(tenant_id=tenant_id, user_id=user_id, db=db)
+
     def all(self) -> list[ToolSpec]:
         """返回全部已注册工具。"""
         return list(self._tools.values())

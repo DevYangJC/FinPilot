@@ -162,3 +162,32 @@ def run_valuation(ctx: ToolContext, **kwargs: Any) -> dict:
     except (TypeError, ValueError) as exc:
         return {"error": f"估值参数错误：{exc}"}
     return valuation_to_dict(result)
+
+
+@tool_registry.register(
+    name="run_finance_department",
+    description=(
+        "财务部门编排：把涉及多个职能的财务任务交给虚拟财务部门（CFO 协调），"
+        "自动路由到核算/分析/文档/风控等职能执行并汇总汇报。"
+        "适用于跨职能任务（如'这个月现金够发工资吗'='资金余额+工资计提+分析'、"
+        "'查一下异常大额支出'='风控+分析'）。单一职能的简单问题直接用对应工具即可。"
+    ),
+    parameters_schema={
+        "task": "str,必填,老板的任务描述",
+        "use_crew": "bool,可选,是否启用 CrewAI 编排（默认 true，失败自动降级规则路由）",
+    },
+    tags=["department", "orchestration"],
+)
+def run_finance_department(ctx: ToolContext, **kwargs: Any) -> dict:
+    from finpilot.services.finance_department import orchestrate_department
+
+    task = kwargs.get("task") or ""
+    if not task:
+        return {"error": "缺少参数: task"}
+    if ctx.db is None:
+        return {"error": "无数据库会话"}
+    result = orchestrate_department(
+        ctx.db, ctx.tenant_id, ctx.user_id, task,
+        use_crew=bool(kwargs.get("use_crew", True)),
+    )
+    return result
