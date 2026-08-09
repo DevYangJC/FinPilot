@@ -8,7 +8,7 @@
 python3 -m venv venv && source venv/bin/activate   # Python 3.10–3.13
 pip install -e .
 cp .env.example .env        # 配置 LLM API Key
-uvicorn finpilot.api.router:app --host 0.0.0.0 --port 8001   # 后端
+uvicorn finpilot_equity.web_app.main:app --host 0.0.0.0 --port 8001   # 后端
 cd frontend && npm install && npm run dev                    # 前端
 ```
 

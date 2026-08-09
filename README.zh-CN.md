@@ -105,13 +105,13 @@ cd FinPilot
 python3 -m venv venv && source venv/bin/activate
 pip install -e .
 cp .env.example .env        # 配置 LLM API Key
-uvicorn finpilot.api.router:app --host 0.0.0.0 --port 8001
+uvicorn finpilot_equity.web_app.main:app --host 0.0.0.0 --port 8001
 
 # 前端
 cd frontend && npm install && npm run dev
 ```
 
-打开 `http://localhost:5173`，使用 `.env` 中自动创建的 `FINPILOT_ADMIN_EMAIL` / `FINPILOT_ADMIN_PASSWORD` 登录，即可开始查询。
+打开 `http://localhost:5174`，使用 `.env` 中自动创建的 `FINPILOT_ADMIN_EMAIL` / `FINPILOT_ADMIN_PASSWORD` 登录，即可开始查询。
 
 > 模型供应商在 **管理 → 模型供应商** 中配置（存储于数据库，环境变量兜底）。支持任意 OpenAI 兼容接口——阿里云百炼、DeepSeek、智谱等。
 

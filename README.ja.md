@@ -105,13 +105,13 @@ cd FinPilot
 python3 -m venv venv && source venv/bin/activate
 pip install -e .
 cp .env.example .env        # LLM APIキーを設定
-uvicorn finpilot.api.router:app --host 0.0.0.0 --port 8001
+uvicorn finpilot_equity.web_app.main:app --host 0.0.0.0 --port 8001
 
 # フロントエンド
 cd frontend && npm install && npm run dev
 ```
 
-`http://localhost:5173` を開き、`.env` の自動生成管理者アカウント（`FINPILOT_ADMIN_EMAIL` / `FINPILOT_ADMIN_PASSWORD`）でログインすれば、すぐに照会を開始できます。
+`http://localhost:5174` を開き、`.env` の自動生成管理者アカウント（`FINPILOT_ADMIN_EMAIL` / `FINPILOT_ADMIN_PASSWORD`）でログインすれば、すぐに照会を開始できます。
 
 > LLMプロバイダーは「管理 → モデルプロバイダー」で設定（DB保存、環境変数はフォールバック）。OpenAI 互換エンドポイントをサポート（Aliyun Bailian、DeepSeek、Zhipu など）。
 

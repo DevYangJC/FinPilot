@@ -112,13 +112,13 @@ cd FinPilot
 python3 -m venv venv && source venv/bin/activate
 pip install -e .
 cp .env.example .env        # configure your LLM API key
-uvicorn finpilot.api.router:app --host 0.0.0.0 --port 8001
+uvicorn finpilot_equity.web_app.main:app --host 0.0.0.0 --port 8001
 
 # frontend
 cd frontend && npm install && npm run dev
 ```
 
-Open `http://localhost:5173`, sign in with the auto-created admin account (`FINPILOT_ADMIN_EMAIL` / `FINPILOT_ADMIN_PASSWORD` in `.env`), and start querying.
+Open `http://localhost:5174`, sign in with the auto-created admin account (`FINPILOT_ADMIN_EMAIL` / `FINPILOT_ADMIN_PASSWORD` in `.env`), and start querying.
 
 > LLM providers are configured in **Admin → LLM Providers** (stored in the database, with env-var fallback). Any OpenAI-compatible endpoint is supported — Aliyun Bailian, DeepSeek, Zhipu, and others.
 

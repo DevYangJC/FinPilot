@@ -7,7 +7,7 @@
     from fastapi import FastAPI
 
     app = FastAPI()
-    configure_cors(app)          # 配置 CORS（允许前端 localhost:5173 跨域携带 cookie）
+    configure_cors(app)          # 配置 CORS（允许前端 localhost:5174 跨域携带 cookie）
     app.include_router(create_router())
 """
 from __future__ import annotations

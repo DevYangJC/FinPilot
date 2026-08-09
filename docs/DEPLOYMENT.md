@@ -81,7 +81,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` and log in with the default admin account.
+Open `http://localhost:5174` and log in with the default admin account.
 
 > The Vite dev server auto-proxies `/api/v1` to `http://localhost:8001` (see `vite.config.ts`).
 
