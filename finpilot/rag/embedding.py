@@ -90,7 +90,7 @@ def _pseudo_embed(text: str, dim: int = _PSEUDO_DIM) -> list[float]:
     用 (字符, 位置) 的 md5 投影到固定维度并 L2 归一化，
     保留一定文本区分度以便验证检索链路。
     """
-    vec = np.zeros(dim, dtype=np.float32)
+    vec: np.ndarray = np.zeros(dim, dtype=np.float32)  # numpy stub 跳过解析后需显式注解
     for i, ch in enumerate(text):
         h = int(hashlib.md5(f"{ch}:{i}".encode("utf-8")).hexdigest(), 16)
         vec[h % dim] += 1.0
