@@ -246,7 +246,6 @@ h4 { font-size: var(--text-base); }
 .sidebar-section-title:hover {
   color: var(--color-text);
 }
-}
 
 .sidebar-link {
   display: flex;

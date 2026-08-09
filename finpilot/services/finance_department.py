@@ -224,7 +224,10 @@ def run_department_crew(
     task: str,
 ) -> dict[str, Any]:
     """CrewAI 增强编排：LLM 拆解 → 职能 Agent 执行 → 汇总。失败自动降级规则路由。"""
-    built = _build_crew(db, tenant_id, user_id)
+    try:
+        built = _build_crew(db, tenant_id, user_id)
+    except Exception:  # noqa: BLE001 —— crewai 未安装/加载失败时降级规则路由
+        built = None
     if built is None:
         return run_rule_route(db, tenant_id, user_id, task)
     try:

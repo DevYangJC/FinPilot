@@ -73,5 +73,3 @@ mcp>=1.0.0
 
 # ── PostgreSQL driver (for Cloud SQL deployment) ──
 pg8000>=1.30.0
-# 虚拟财务部门编排层（CrewAI 多 Agent）
-crewai>=1.15
