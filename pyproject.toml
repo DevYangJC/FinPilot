@@ -7,6 +7,13 @@ python_version = "3.10"
 ignore_missing_imports = true
 files = ["finpilot"]
 
+# 科学计算库新版 stub 使用 Python 3.12+ 语法（numpy 2.3+ 的 type statement），
+# 与 mypy 的 3.10 目标模式冲突，跳过其 stub 解析（相关模块类型视为 Any，
+# 不阻塞主代码的类型检查）
+[[tool.mypy.overrides]]
+module = ["numpy.*", "pandas.*", "scipy.*", "matplotlib.*"]
+follow_imports = "skip"
+
 [tool.ruff]
 target-version = "py310"
 
