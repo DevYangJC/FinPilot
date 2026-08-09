@@ -53,7 +53,7 @@ Every output is **computed by code and narrated by the model**, with a complete 
 | 📊 Financial Modeling | DCF · DDM · LBO · WACC · comparables · Monte Carlo — deterministic, pure-Python calculators |
 | 📑 Report Center | Template-based reports, subscription push, approval workflow |
 | 🔍 RAG Document Q&A | BM25 + vector + RRF fusion retrieval; multi-format document parsers |
-| 🛡 Security & Compliance | ABAC access control, TOTP 2FA, PII masking, SQL-injection guard, audit log, role tiers |
+| 🛡 Security & Compliance | Role-based access + scoped API keys, TOTP 2FA, PII masking, SQL-injection sandbox, prompt-injection guard, audit log |
 | 📡 Run-Log | Live monitoring: logs, Q&A replay, module status, statistics |
 | 🧰 Extensibility | Tools · Skills · MCP servers · code sandbox · prompt management |
 | 💬 Chat-as-Control | Slash commands, role-filtered; full system administration from the chat interface |
@@ -98,7 +98,7 @@ Every output is **computed by code and narrated by the model**, with a complete 
 2. **Fully traceable.** Every API call, Q&A turn, and module operation is recorded in the run-log, enabling step-by-step replay and audit.
 3. **Chat as a control plane.** A role-filtered command palette (`/`) lets administrators operate the entire system from the conversation; regular users only see what their permissions allow.
 
-Additional enterprise features: RAG document Q&A (BM25 + vector + RRF fusion), Excel/PDF/DOCX parsing, ABAC access control, TOTP 2FA, mobile-responsive UI, and a layered error system that identifies the exact layer of failure.
+Additional enterprise features: RAG document Q&A (BM25 + vector + RRF fusion), Excel/PDF/DOCX parsing, role-based access with scoped API keys, TOTP 2FA, mobile-responsive UI, and a layered error system that identifies the exact layer of failure.
 
 ---
 

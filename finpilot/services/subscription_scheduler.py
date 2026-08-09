@@ -138,15 +138,26 @@ def _scheduler_loop(interval: int) -> None:
 
     logger.info("subscription_scheduler_started interval=%ss", interval)
     while not _scheduler_stop.wait(timeout=interval):
-        db = SessionLocal()
         try:
-            results = run_due_subscriptions(db)
-            if results:
-                logger.info("subscription_scheduler_run executed=%d", len(results))
+            # 分布式锁：多实例部署时只允许一个实例执行本轮扫描（"认领即推进"
+            # 已避免单进程内重复，跨实例仍需互斥）。Redis 不可用自动降级为
+            # 进程内锁，不影响单实例运行。
+            from finpilot.core.distributed_lock import distributed_lock
+
+            db = SessionLocal()
+            try:
+                with distributed_lock(
+                    "subscription:scan",
+                    timeout=interval + 30,
+                    blocking_timeout=5,
+                ):
+                    results = run_due_subscriptions(db)
+                    if results:
+                        logger.info("subscription_scheduler_run executed=%d", len(results))
+            finally:
+                db.close()
         except Exception as exc:  # noqa: BLE001
             logger.warning("subscription_scheduler_run_failed: %s", exc)
-        finally:
-            db.close()
     logger.info("subscription_scheduler_stopped")
 
 

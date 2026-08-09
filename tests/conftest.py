@@ -75,7 +75,7 @@ def client():
     """
     from fastapi.testclient import TestClient
 
-    from finpilot.api.router import app
+    from finpilot.api.app_factory import build_app
     from finpilot.database import init_db
     from finpilot.database.connection import engine
     from finpilot.database.models import Base
@@ -83,6 +83,7 @@ def client():
     # 先清空再重建，确保每个测试拿到干净库
     Base.metadata.drop_all(bind=engine)
     init_db()
+    app = build_app()
 
     # 重置 session_store 降级存储（清空跨测试残留会话）
     try:

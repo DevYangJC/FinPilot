@@ -26,7 +26,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 import structlog
 from finpilot.api.rate_limit import limiter
-from finpilot.core.logging import setup_logging, trace_id_var
+from finpilot.core.logging import trace_id_var
 from finpilot.middleware.tenant import TenantMiddleware
 
 from .admin import router as admin_router
@@ -48,10 +48,10 @@ import os
 
 logger = logging.getLogger(__name__)
 
-# 允许的前端来源（Vite 默认端口 5173）
+# 允许的前端来源（Vite dev 端口 5174）
 CORS_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
 ]
 
 # 扩展路由：财务智能体平台配套模块路由。
@@ -169,9 +169,8 @@ def configure_cors(app: FastAPI) -> None:
 def configure_middleware(app: FastAPI) -> None:
     """为任意 FastAPI app 统一挂载全部中间件与 lifespan。
 
-    解决双 App 架构断裂：``finpilot_equity.web_app.main.app`` 此前仅挂载 CORS，
-    缺失 TenantMiddleware / SlowAPIMiddleware / trace_middleware / subscription_scheduler lifespan。
-    现统一通过本函数挂载，两个入口（``router.app`` 与 ``web_app.main.app``）行为一致。
+    解决双 App 架构断裂：统一由 ``app_factory.build_app()`` 装配（唯一入口），
+    本函数只负责在任意 FastAPI app 上挂载中间件与 lifespan，避免装配逻辑散落多处。
 
     调用顺序：CORS → Tenant → SlowAPI → trace（FastAPI 中间件按 LIFO 执行，
     最后 add 的最先执行，故 trace 放最后确保最先注入 trace_id）。
@@ -394,28 +393,3 @@ def _ensure_default_admin() -> None:
     finally:
         db.close()
 
-
-# 模块级 FastAPI 应用实例（供 uvicorn 直接加载）
-setup_logging()
-
-app = FastAPI(title="FinPilot AI", version="2.0.0")
-configure_middleware(app)
-app.include_router(create_router())
-
-# WebSocket 实时通知端点：直接挂载在 app 上（不带 /api/v1 前缀），
-# 与前端 useWebSocket.ts 默认 URL `/ws/notifications` 对齐。
-try:
-    from .websocket import router as websocket_router
-
-    app.include_router(websocket_router)
-except Exception as exc:  # noqa: BLE001
-    logger.warning("websocket_router 加载失败: %s", exc)
-
-# 生产级健康检查端点：挂载在 app 根路径 /health/*（非 /api/v1），
-# 便于 K8s readiness/liveness 探针与负载均衡器直接探活（无需 cookie 认证）。
-try:
-    from .health import router as health_router
-
-    app.include_router(health_router)
-except Exception as exc:  # noqa: BLE001
-    logger.warning("health_router 加载失败: %s", exc)

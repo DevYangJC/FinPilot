@@ -261,6 +261,11 @@ async def upload_document(
         parse_success = False
         parse_error = str(exc)
         crud.update_document_status(db, doc.id, "failed")
+        # 清理已落盘但解析失败的孤儿文件，避免占盘（uuid 文件名，无副作用）
+        try:
+            saved_path.unlink(missing_ok=True)
+        except Exception:  # noqa: BLE001
+            pass
         # best-effort 埋点：解析失败也要记录
         try:
             from finpilot.services.runtime_log_service import log_runtime

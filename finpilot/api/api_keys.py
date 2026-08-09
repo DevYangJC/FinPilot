@@ -128,9 +128,20 @@ def create_api_key(
 
     scopes_input = payload.get("scopes")
     if isinstance(scopes_input, list):
-        scopes = ",".join(str(s).strip() for s in scopes_input if str(s).strip())
+        scopes_raw = [str(s).strip() for s in scopes_input if str(s).strip()]
     else:
-        scopes = str(scopes_input or "").strip()
+        scopes_raw = [s.strip() for s in str(scopes_input or "").split(",") if s.strip()]
+
+    # scope 校验：admin 级 scope（``*:admin``）仅管理员可授予；
+    # 其余 scope 允许任意（保持扩展性，前端/测试可用 "read" 等自定义 scope）。
+    from .deps import is_admin_scope
+
+    if current_user.get("role") != "admin" and any(is_admin_scope(s) for s in scopes_raw):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="普通用户无权授予管理员 scope",
+        )
+    scopes = ",".join(scopes_raw)
 
     expires_at: datetime | None = None
     expires_raw = payload.get("expires_at")

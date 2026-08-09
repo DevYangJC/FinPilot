@@ -67,7 +67,12 @@ def _llm_retry(func):
 
 
 def _demo_fallback_enabled() -> bool:
-    """``FINPILOT_LLM_DEMO_FALLBACK=1`` enables the canned-response fallback."""
+    """``FINPILOT_LLM_DEMO_FALLBACK=1`` enables the canned-response fallback.
+
+    生产环境（ENVIRONMENT=production）强制禁用，避免误开导致假数据上线。
+    """
+    if os.getenv("ENVIRONMENT", "").strip().lower() == "production":
+        return False
     return os.getenv("FINPILOT_LLM_DEMO_FALLBACK", "").strip().lower() in (
         "1", "true", "yes", "on",
     )

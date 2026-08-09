@@ -107,11 +107,22 @@ def get_db_session():
         db.close()
 
 
+def is_admin_scope(scope: str) -> bool:
+    """判断 scope 是否为管理员级（``*:admin`` 后缀）。
+
+    用模式而非固定集合，便于新增 admin scope 时无需改这里即可获得管理员门槛。
+    """
+    return isinstance(scope, str) and scope.endswith(":admin")
+
+
 def require_scope(required_scope: str):
     """认证依赖工厂：优先 Cookie 会话 → 其次 API Key。
 
     前端管理页面通过 Cookie 访问 admin 端点时，不需要额外提供 API Key；
     API 客户端通过 X-API-Key 头访问时，走 scope 校验。
+
+    安全：admin 级 scope（``*:admin``）除 scope 匹配外，还强制 key 持有者的
+    账号角色必须为 admin，防止普通用户通过自建 key 自授管理权限。
     """
     from datetime import datetime, timezone
 
@@ -166,6 +177,12 @@ def require_scope(required_scope: str):
             )
 
         allowed = {s.strip() for s in (api_key.scopes or "").split(",") if s.strip()}
+        # admin 级 scope 强制账号角色为 admin，双保险
+        if is_admin_scope(required_scope) and getattr(api_key.user, "role", "") != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="需要管理员权限",
+            )
         if required_scope not in allowed:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

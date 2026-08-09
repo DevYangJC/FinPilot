@@ -83,10 +83,15 @@ class SQLSandbox:
         return tree.sql()
 
     def inject_tenant_filter(self, sql: str, tenant_id: str) -> str:
-        """注入租户过滤条件 financial_reports.tenant_id = tenant_id
+        """向 SELECT 注入租户过滤条件，确保只查询当前租户的数据。
 
-        注：当前 financial_reports 表无 tenant_id 列，此处按多租户扩展约定注入。
-        实际启用需为 financial_reports 增加 tenant_id 列；默认 execute 流程不调用此方法。
+        按语句实际引用的财务表自动选择过滤方式：
+        - ``financial_reports`` 被引用 → 直接加 ``financial_reports.tenant_id = tid``
+        - 仅 ``financial_accounts`` 被引用 → 通过 ``report_id IN (SELECT id FROM
+          financial_reports WHERE tenant_id = tid)`` 关联过滤（该表无 tenant_id 列）
+        - 两张表均被引用 → 只对 financial_reports 加条件（account 已通过 JOIN 约束）
+
+        NL2SQL 执行路径（api/queries.py）在沙箱 prepare 后调用本方法，避免跨租户读全表。
         """
         ok, reason = self.validate(sql)
         if not ok:
@@ -94,11 +99,36 @@ class SQLSandbox:
 
         tree = sqlglot.parse_one(sql)
         assert isinstance(tree, exp.Select), "仅支持 SELECT 语句"
-        # 构造 tenant_id 等值条件，作用于 financial_reports 表
-        cond = exp.EQ(
-            this=exp.column("tenant_id", table="financial_reports"),
-            expression=exp.Literal.string(tenant_id),
-        )
-        # where() 默认 append=True，已有 WHERE 时以 AND 合并
-        tree = tree.where(cond)
+        tables = {t.name.lower() for t in tree.find_all(exp.Table)}
+
+        conds: list[exp.Expression] = []
+        if "financial_reports" in tables:
+            conds.append(self._tenant_condition(tenant_id))
+        elif "financial_accounts" in tables:
+            # financial_accounts 无 tenant_id，通过子查询限定其所属报表的租户
+            inner = exp.select(exp.column("id")).from_("financial_reports").where(
+                self._tenant_condition(tenant_id)
+            )
+            conds.append(
+                exp.In(
+                    this=exp.column("report_id", table="financial_accounts"),
+                    expressions=[inner],
+                )
+            )
+
+        for cond in conds:
+            tree = tree.where(cond)
         return tree.sql()
+
+    @staticmethod
+    def _tenant_condition(tenant_id: str) -> exp.Expression:
+        """构造租户条件：``tenant_id = <tid> OR tenant_id IS NULL``。
+
+        ``IS NULL`` 分支用于放行 seed 的共享示例数据（这些报表没有租户归属，
+        是平台内置的演示集）。用户上传的报表一律带 tenant_id，不会因此泄露。
+        """
+        col = exp.column("tenant_id", table="financial_reports")
+        return exp.Or(
+            this=exp.EQ(this=col, expression=exp.Literal.string(tenant_id)),
+            expression=exp.Is(this=col, expression=exp.Null()),
+        )

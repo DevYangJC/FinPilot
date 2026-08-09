@@ -143,16 +143,29 @@ def _audit_query(
         pass
 
 
-def _load_conversation_history(db: Session, conversation_id: Optional[int], limit: int = 6) -> list:
+def _load_conversation_history(
+    db: Session,
+    conversation_id: Optional[int],
+    user_id: int,
+    limit: int = 6,
+) -> list:
     """板块F（多轮）：按会话加载最近 N 条消息作为 text2sql 上下文。
 
     返回按时间正序排列的消息列表（role/content）。conversation_id 为空或加载失败时返回 []。
     这些消息会经 NL2SQLEngine.generate_sql(history=...) → rewrite_query + LLM prompt 双注入，
     使"那净利润呢"这类省略问句能结合上文生成正确 SQL。
+
+    安全：先校验会话属于当前用户，避免 IDOR 读取他人会话历史。
     """
     if not conversation_id:
         return []
     try:
+        conv = db.query(Conversation).filter(
+            Conversation.id == conversation_id,
+            Conversation.user_id == user_id,
+        ).first()
+        if conv is None:
+            return []  # 非本人会话：不加载历史（不报错，避免信息泄露）
         msgs = (
             db.query(Message)
             .filter(Message.conversation_id == conversation_id)
@@ -179,7 +192,7 @@ def execute_query(
 
     engine = NL2SQLEngine(db)
     # 板块F（多轮）：按会话加载历史，传入 generate_sql 支撑省略问句重写与多轮生成
-    history = _load_conversation_history(db, req.conversation_id)
+    history = _load_conversation_history(db, req.conversation_id, current_user["user_id"])
     # 生成一次拿到置信度，避免重复调用 LLM
     gen = engine.generate_sql(req.question, history=history)
     if not gen.sql:
@@ -219,6 +232,8 @@ def execute_query(
     # 沙箱校验 + 注入 LIMIT 100
     try:
         sql = engine.sandbox.prepare(gen.sql, max_rows=100)
+        # 强制注入租户过滤，防止跨租户读全表（多租户隔离关键一步）
+        sql = engine.sandbox.inject_tenant_filter(sql, tenant_id)
     except ValueError as exc:
         rec_id = _persist_query_record(
             db,
@@ -314,7 +329,7 @@ def execute_query_wrapped(
     started = time.time()
     engine = NL2SQLEngine(db)
     # 板块F（多轮）：按会话加载历史
-    history = _load_conversation_history(db, req.conversation_id)
+    history = _load_conversation_history(db, req.conversation_id, current_user["user_id"])
     gen = engine.generate_sql(req.question, history=history)
 
     # 无法生成 SQL
@@ -358,6 +373,8 @@ def execute_query_wrapped(
     # 沙箱校验
     try:
         sql = engine.sandbox.prepare(gen.sql, max_rows=100)
+        # 强制注入租户过滤，防止跨租户读全表
+        sql = engine.sandbox.inject_tenant_filter(sql, tenant_id)
     except ValueError as exc:
         rec_id = _persist_query_record(
             db,

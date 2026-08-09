@@ -15,8 +15,11 @@ priority 升序），真实发起搜索请求并把结果摘要返回给 ReAct�
 from __future__ import annotations
 
 from typing import Any, Optional
+from urllib.parse import urljoin, urlparse
 
 import requests  # type: ignore[import-untyped]  # requests 无 py.typed，仅类型层面忽略
+import socket
+import ipaddress
 
 from .tool_registry import ToolContext, tool_registry
 
@@ -26,6 +29,69 @@ _MAX_FETCH_CHARS = 4000
 _SNIPPET_LEN = 300
 # 请求超时（秒）
 _HTTP_TIMEOUT = 10
+
+
+def _resolve_host(host: str) -> str | None:
+    """把主机名解析为 IP 字符串；解析失败返回 None。"""
+    try:
+        return socket.gethostbyname(host)
+    except Exception:  # noqa: BLE001  解析失败视为不可达，交由调用方处理
+        return None
+
+
+def _is_private_ip(ip_str: str) -> bool:
+    """判断 IP 是否属于私网 / 保留 / 链路本地等禁止访问的网段。"""
+    try:
+        ip = ipaddress.ip_address(ip_str.strip())
+    except ValueError:
+        return True  # 非法 IP 一律拒绝
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_multicast
+        or ip.is_unspecified
+    )
+
+
+def _is_safe_http_url(url: str) -> tuple[bool, str]:
+    """SSRF 防护：校验 URL 协议与目标主机，拒绝内网/保留地址。
+
+    返回 (是否安全, 原因)。同时拒绝端口非 80/443 的地址，缩小攻击面。
+    """
+    if not url:
+        return False, "URL 为空"
+    try:
+        parsed = urlparse(url)
+    except Exception:  # noqa: BLE001
+        return False, "URL 无法解析"
+    if parsed.scheme not in ("http", "https"):
+        return False, f"不支持的协议: {parsed.scheme}"
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return False, "URL 缺少主机名"
+    try:
+        port = parsed.port
+    except ValueError:
+        return False, "URL 端口无效"
+    if port is not None and port not in (80, 443):
+        return False, f"端口 {port} 不在白名单(80/443)"
+    # 直接是 IP 字面量则立即判定；否则先解析再判定
+    ip_str = host if _is_ip_literal(host) else _resolve_host(host)
+    if ip_str is None:
+        return False, f"无法解析主机: {host}"
+    if _is_private_ip(ip_str):
+        return False, f"禁止访问内网/保留地址: {host} ({ip_str})"
+    return True, "ok"
+
+
+def _is_ip_literal(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
 
 
 def _pick_search_engine(ctx: ToolContext) -> Optional[Any]:
@@ -235,15 +301,44 @@ def fetch_url(ctx: ToolContext, **kwargs: Any) -> dict:
     if not url.startswith(("http://", "https://")):
         return {"error": "URL 必须以 http:// 或 https:// 开头"}
 
+    # SSRF 防护：拒绝内网/保留地址；跟随重定向时逐跳复检，避免 DNS 重绑定绕过
     try:
         headers = {
             "User-Agent": "Mozilla/5.0 (compatible; FinPilotBot/2.0)",
             "Accept": "text/html,application/xhtml+xml",
         }
-        resp = requests.get(url, headers=headers, timeout=_HTTP_TIMEOUT, allow_redirects=True)
-        resp.raise_for_status()
-        content_type = resp.headers.get("Content-Type", "")
-        raw = resp.text or ""
+        current = url
+        content_type = ""
+        raw = ""
+        # 手动跟随重定向（最多 5 跳），每一跳都复检 SSRF 目标
+        for _hop in range(6):
+            ok, reason = _is_safe_http_url(current)
+            if not ok:
+                return {"error": f"URL 被拒绝: {reason}"}
+            resp = requests.get(
+                current,
+                headers=headers,
+                timeout=_HTTP_TIMEOUT,
+                allow_redirects=False,
+            )
+            # 重定向：取 Location 继续（相对路径用 urljoin 归一）
+            if (
+                300 <= resp.status_code < 400
+                and resp.headers.get("Location")
+            ):
+                loc = resp.headers["Location"]
+                current = loc if loc.startswith(("http://", "https://")) else urljoin(current, loc)
+                resp.close()
+                continue
+            resp.raise_for_status()
+            content_type = resp.headers.get("Content-Type", "")
+            raw = resp.text or ""
+            resp.close()
+            break
+        else:
+            return {"error": "重定向次数过多"}
+        if not raw:
+            return {"error": "抓取内容为空"}
     except requests.RequestException as exc:
         return {"error": f"抓取失败：{exc}"}
     except Exception as exc:  # noqa: BLE001
@@ -255,7 +350,7 @@ def fetch_url(ctx: ToolContext, **kwargs: Any) -> dict:
         text = text[:_MAX_FETCH_CHARS] + "\n\n...(内容已截断)"
 
     return {
-        "url": url,
+        "url": current,
         "content_type": content_type,
         "title": _extract_title(raw),
         "text": text,
