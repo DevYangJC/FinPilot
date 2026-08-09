@@ -33,7 +33,7 @@ scipy>=1.10.0
 
 # ── Document parsing ──
 pandas>=2.0.0,<3.0.0
-openpyxl>=3.1.0
+openpyxl>=3.1.5
 xlrd>=2.0.1
 pdfplumber>=0.10.0
 pdfminer.six>=20221105
