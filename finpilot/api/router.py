@@ -71,6 +71,8 @@ _EXTENSION_ROUTERS: list[tuple[str, str]] = [
     (".dashboard", "router"),
     (".dashboard", "user_router"),
     (".runtime_logs", "router"),
+    # 扩展能力：LLM 用量与成本看板
+    (".usage", "router"),
     # 阶段 C 新增：财务智能体增强能力路由（校验/辩论/可解释/风险）
     (".validation", "router"),
     (".debate", "router"),

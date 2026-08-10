@@ -78,3 +78,19 @@ def get_setting(
             pass
     _CACHE[cache_key] = (now, val)
     return val
+
+
+def set_setting(db: Session, key: str, value: Any, tenant_id: str = "default") -> None:
+    """写入/更新系统设置（upsert），并清除对应缓存。"""
+    row = (
+        db.query(SystemSetting)
+        .filter(SystemSetting.tenant_id == tenant_id, SystemSetting.key == key)
+        .first()
+    )
+    if row is None:
+        row = SystemSetting(tenant_id=tenant_id, key=key, value=str(value))
+        db.add(row)
+    else:
+        row.value = str(value)
+    db.commit()
+    _CACHE.pop((tenant_id, key), None)

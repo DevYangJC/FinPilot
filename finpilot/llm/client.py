@@ -246,13 +246,15 @@ class LLMClient:
             )
             return content
         finally:
-            # best-effort 埋点：记录 llm_call 运行日志
+            # best-effort 埋点：记录 llm_call 运行日志 + 用量/成本日志
             try:
                 from finpilot.services.runtime_log_service import log_runtime
                 from finpilot.database import SessionLocal
 
                 _log_db = SessionLocal()
                 try:
+                    _pt = usage.prompt_tokens if usage else None
+                    _ct = usage.completion_tokens if usage else None
                     log_runtime(
                         _log_db,
                         category="llm_call",
@@ -262,8 +264,8 @@ class LLMClient:
                         payload={
                             "model": self.config.model_name,
                             "provider_type": self.config.provider_type,
-                            "prompt_tokens": usage.prompt_tokens if usage else None,
-                            "completion_tokens": usage.completion_tokens if usage else None,
+                            "prompt_tokens": _pt,
+                            "completion_tokens": _ct,
                             "total_tokens": usage.total_tokens if usage else None,
                             "temperature": temperature,
                             "max_tokens": max_tokens,
@@ -277,6 +279,19 @@ class LLMClient:
                         success=call_success,
                         level="info" if call_success else "error",
                     )
+                    # 用量/成本记录（集中捕获所有 LLM 调用）
+                    if usage and call_success:
+                        from finpilot.services.llm_usage import record_usage
+
+                        record_usage(
+                            _log_db,
+                            tenant_id=tenant_id,
+                            user_id=user_id,
+                            provider=self.config.provider_type,
+                            model=self.config.model_name,
+                            tokens_in=_pt or 0,
+                            tokens_out=_ct or 0,
+                        )
                 finally:
                     _log_db.close()
             except Exception:  # noqa: BLE001

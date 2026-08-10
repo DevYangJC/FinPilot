@@ -1464,3 +1464,33 @@ class Notification(Base, TenantMixin):
 
     def __repr__(self) -> str:
         return f"<Notification(id={self.id}, channel='{self.channel}', is_read={self.is_read})>"
+
+
+class LLMUsageLog(Base, TenantMixin):
+    """LLM 调用用量与成本日志 — 每次 LLM 调用记录 token 与估算成本。
+
+    由 ``llm.client.chat/chat_stream`` 在 finally 中 best-effort 写入（集中捕获
+    所有 LLM 调用，不区分调用方）。tokens 来自响应 usage；cost 由
+    ``services.llm_usage.estimate_cost`` 按模型单价估算。用于用量/成本看板。
+    """
+    __tablename__ = "llm_usage_logs"
+    __table_args__ = (
+        Index("ix_llm_usage_tenant_created", "tenant_id", "created_at"),
+        Index("ix_llm_usage_tenant_model", "tenant_id", "model"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    # 用户 ID（字符串，兼容 user_{id} 形式；匿名调用为 None）
+    user_id: Mapped[Optional[str]] = mapped_column(String(100), index=True)
+    # 供应商类型：openai / anthropic / ollama / custom
+    provider: Mapped[str] = mapped_column(String(32), default="openai")
+    # 模型标识（如 gpt-4o / deepseek-chat）
+    model: Mapped[str] = mapped_column(String(200))
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0)
+    # 估算成本（元/人民币）
+    cost: Mapped[float] = mapped_column(Float, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    def __repr__(self) -> str:
+        return f"<LLMUsageLog(model='{self.model}', cost={self.cost})>"
