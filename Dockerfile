@@ -1,6 +1,6 @@
 # Python 3.13：与 numpy<2.4 约束匹配（3.13 有官方 wheel；3.14 无匹配 wheel，
 # 会触发源码编译且脆弱）。保持与本地开发/CI 一致，避免版本耦合隐患。
-FROM python:3.13-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 
