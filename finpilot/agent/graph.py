@@ -104,6 +104,15 @@ def run_agent(
         {"answer": str, "intent": str, "confidence": float,
          "steps": list, "tool_result": dict}
     """
+    # 扩展2：按 agent_config.agent_type 分发模式
+    # - "debate": 多智能体辩论（多模型多角色协同）
+    # - "explainability": 标准 ReAct 结果 + 可解释性报告
+    # - 默认 "react" / None: 原有 ReAct 行为（保持不变）
+    agent_type = getattr(agent_config, "agent_type", None) if agent_config is not None else None
+
+    if agent_type == "debate":
+        return _run_debate_mode(question, tenant_id=tenant_id, user_id=user_id, db=db)
+
     # 1. 意图识别 + 参数抽取（规则优先，LLM 不可用时各自内部降级）
     #    用 intent_question（原始问题）做分类，避免被注入的文件上下文关键词污染
     classify_target = intent_question or question
@@ -144,7 +153,7 @@ def run_agent(
     final_state = agent.invoke(initial_state, config=config)
 
     # 4. 归一化输出
-    return {
+    result = {
         "answer": final_state.get("answer", ""),
         "intent": final_state.get("intent", intent),
         "confidence": float(final_state.get("confidence", 0.0) or 0.0),
@@ -154,3 +163,57 @@ def run_agent(
         "tokens_out": _LLMClient._cumulative_completion_tokens or None,
         "model_name": _LLMClient._model_name_used,
     }
+
+    # 扩展2：可解释性模式 — 在 ReAct 结果之上附加推理链/因子归因解释
+    if agent_type == "explainability":
+        result = _attach_explainability(result, question, db)
+
+    return result
+
+
+def _run_debate_mode(
+    question: str,
+    *,
+    tenant_id: str = "default",
+    user_id: str | None = None,
+    db: Any = None,
+) -> dict[str, Any]:
+    """辩论模式：运行多智能体辩论，把结构化结果整理为最终答案。"""
+    from finpilot.agent.debate import run_debate
+
+    d = run_debate(question, db=db)
+    answer_parts = [
+        "【多智能体辩论】\n研究：" + str(d.research_data),
+        "看多论点：\n" + "\n".join(f"- {a}" for a in d.bull_arguments),
+        "看空论点：\n" + "\n".join(f"- {a}" for a in d.bear_arguments),
+        "风险评估：" + str(d.risk_assessment),
+        "最终决策：" + str(d.final_decision),
+    ]
+    return {
+        "answer": "\n\n".join(answer_parts),
+        "intent": "debate",
+        "confidence": float(d.confidence or 0.0),
+        "steps": d.evidence_chain,
+        "tool_result": {"debate": d.to_dict()},
+        "tokens_in": None,
+        "tokens_out": None,
+        "model_name": None,
+    }
+
+
+def _attach_explainability(result: dict[str, Any], question: str, db: Any) -> dict[str, Any]:
+    """可解释性模式：在 ReAct 结果之上附加因子归因/决策追溯/LLM 解释。"""
+    try:
+        from finpilot.agent.explainability import explain_decision
+
+        rep = explain_decision(
+            question,
+            result.get("answer", ""),
+            result.get("steps", []),
+            confidence=result.get("confidence", 0.0),
+            db=db,
+        )
+        result["explanation"] = rep.to_dict()
+    except Exception:  # noqa: BLE001  解释失败不应阻断答案返回
+        result["explanation"] = None
+    return result
