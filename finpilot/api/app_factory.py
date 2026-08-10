@@ -11,11 +11,8 @@
 from __future__ import annotations
 
 import logging
-import uuid
 
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 
 from finpilot.api.router import configure_middleware, create_router
 from finpilot.core.logging import setup_logging
