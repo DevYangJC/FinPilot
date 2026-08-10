@@ -210,6 +210,41 @@ def export_pdf_report(
     return FileResponse(output_path, media_type="application/pdf", filename=f"{report_type}_{year or 'latest'}.pdf")
 
 
+@router.get("/export-history")
+def report_export_history(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db_session),
+) -> dict[str, Any]:
+    """导出历史：当前租户所有报告的导出记录（按时间倒序）。"""
+    from finpilot.database.models import ReportExport
+
+    tenant_id = tenant_of(current_user)
+    q = db.query(ReportExport).filter(ReportExport.tenant_id == tenant_id)
+    total = q.count()
+    items = (
+        q.order_by(ReportExport.created_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+    return _ok({
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "items": [
+            {
+                "id": str(x.id),
+                "report_id": str(x.report_id),
+                "format": x.format,
+                "user_id": x.user_id,
+                "status": x.status,
+                "created_at": x.created_at.isoformat() if x.created_at else None,
+            }
+            for x in items
+        ],
+    })
 
 
 @router.get("/{report_id}")
@@ -327,6 +362,62 @@ def export_report(
         b64 = base64.b64encode(buf.getvalue()).decode("ascii")
         content_url = f"data:application/pdf;base64,{b64}"
 
+    elif fmt == "pptx":
+        # 品牌化 PPT 导出：标题页 + 摘要 + 章节表格（python-pptx 懒加载）
+        try:
+            from pptx import Presentation
+            from pptx.util import Inches, Pt
+        except ImportError:
+            raise HTTPException(status_code=400, detail="PPT 导出依赖未安装 (python-pptx)")
+
+        prs = Presentation()
+        prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+
+        def _blank() -> Any:
+            # python-pptx 的 Slide 类型未暴露给 mypy，用 Any 规避 attr-defined 误报
+            return prs.slides.add_slide(prs.slide_layouts[6])
+
+        # 标题页
+        slide: Any = _blank()
+        tb = slide.shapes.add_textbox(Inches(0.8), Inches(2.4), Inches(11.7), Inches(2.0)).text_frame
+        tb.text = report.title
+        for para in tb.paragraphs:
+            for run in para.runs:
+                run.font.size = Pt(40)
+                run.font.bold = True
+
+        # 摘要页
+        slide = _blank()
+        tb = slide.shapes.add_textbox(Inches(0.8), Inches(0.8), Inches(11.7), Inches(5.8)).text_frame
+        tb.text = "摘要"
+        tb.paragraphs[0].runs[0].font.size = Pt(28)
+        tb.paragraphs[0].runs[0].font.bold = True
+        tb.add_paragraph().text = report.summary or "无摘要"
+        tb.paragraphs[1].font.size = Pt(16)
+
+        # 章节表页（每页最多 ~8 行，超出分页）
+        sec_rows = _sections_rows()
+        per_page = 8
+        for start in range(0, len(sec_rows), per_page):
+            page_rows = sec_rows[start:start + per_page]
+            slide = _blank()
+            shape = slide.shapes.add_table(
+                len(page_rows) + 1, 2, Inches(0.8), Inches(0.8), Inches(11.7), Inches(5.8)
+            ).table
+            shape.cell(0, 0).text = "章节"
+            shape.cell(0, 1).text = "内容"
+            for i, (name, value) in enumerate(page_rows, start=1):
+                shape.cell(i, 0).text = str(name)
+                shape.cell(i, 1).text = str(value)[:200]
+
+        buf = io.BytesIO()
+        prs.save(buf)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        content_url = (
+            "data:application/vnd.openxmlformats-officedocument.presentationml.presentation;base64,"
+            + b64
+        )
+
     else:
         # markdown（默认）
         md_lines = [f"# {report.title}", ""]
@@ -362,6 +453,22 @@ def export_report(
         )
     except Exception:  # noqa: BLE001
         pass
+
+    # 记录导出历史（扩展能力：导出记录与审计）
+    try:
+        from finpilot.database.models import ReportExport
+
+        db.add(ReportExport(
+            tenant_id=tenant_id,
+            report_id=report.id,
+            format=fmt,
+            user_id=str(current_user.get("user_id", "")),
+            status="success",
+        ))
+        db.commit()
+    except Exception:  # noqa: BLE001
+        pass
+
     return _ok({"content_url": content_url, "format": format})
 
 

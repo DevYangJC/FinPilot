@@ -1494,3 +1494,22 @@ class LLMUsageLog(Base, TenantMixin):
 
     def __repr__(self) -> str:
         return f"<LLMUsageLog(model='{self.model}', cost={self.cost})>"
+
+
+class ReportExport(Base, TenantMixin):
+    """报告导出历史 — 记录每次导出（格式 / 操作人 / 时间）。"""
+
+    __tablename__ = "report_exports"
+    __table_args__ = (
+        Index("ix_report_exports_tenant_created", "tenant_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    report_id: Mapped[int] = mapped_column(Integer, index=True)
+    format: Mapped[str] = mapped_column(String(16))
+    user_id: Mapped[Optional[str]] = mapped_column(String(100), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="success")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    def __repr__(self) -> str:
+        return f"<ReportExport(report={self.report_id}, fmt='{self.format}')>"
