@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-import logging
+from finpilot.core.logging import get_logger
 from typing import Any
 
 
@@ -22,7 +22,7 @@ from finpilot.services.mcp_tool_bridge import (
     unregister_mcp_tools,
 )
 
-logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
+logger = get_logger(__name__)
 
 router = APIRouter(prefix="/mcp-servers", tags=["MCP Servers Admin"])
 

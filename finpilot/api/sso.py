@@ -2,7 +2,7 @@
 """SSO FastAPI 路由 — 挂载在 /api/v1/auth/sso 下。"""
 from __future__ import annotations
 
-import logging
+from finpilot.core.logging import get_logger
 import os
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -21,7 +21,7 @@ from finpilot.auth.sso import (
 )
 from finpilot.database import crud
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 router = APIRouter(prefix="/sso", tags=["SSO"])
 
