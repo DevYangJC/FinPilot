@@ -5,12 +5,23 @@
 ## [Unreleased]
 
 ### Added
+- **LLM 用量与成本管控**: per-user token/cost tracking + `/usage` dashboard (summary / pricing / budget); auto-recorded on every LLM call.
+- **报告导出增强**: PPT export (branded slide deck) + export history (`/reports/export-history`).
+- **实时行情数据**: `services/market_data.py` + `market_quote` / `market_financials` agent tools (A/HK/US tickers, yfinance-backed).
+- **Agent 模式**: `agent_type` dispatch — `debate` (multi-agent) and `explainability` now selectable in the main agent flow.
 - **Mobile-first responsive adaptation**: dedicated `*Mobile.tsx` pages plus a `MobileShell` (bottom tab + more-sheet); 15+ desktop-only admin pages now degrade gracefully to an "open on desktop" prompt on small screens.
 - **Frontend full i18n (en / zh-CN)** via i18next across core flows, with language switching.
 - **Documentation overhaul**: English-primary `README.md` with switchable `README.zh-CN.md` / `README.ja.md`; `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/DEPLOYMENT.md` rewritten in English with Mermaid diagrams.
 - **Package metadata**: `frontend/package.json` and `setup.py` now carry description / repository / license / long-description.
 
 ### Fixed
+- **report-subscriptions 创建 500**: Create/Update/Response schemas were out of sync with the frontend & model (used `template_id/schedule_cron/config` instead of `report_type/frequency/export_format/...`); rewrote schemas to match.
+- **prompts 详情 404**: detail/update/delete only filtered by the user tenant, so system (`default`) templates listed but not openable; now allow `default` tenant.
+- **mcp-servers 创建 500**: `mcp_servers.py` used a standard `logging.Logger` with kwargs (same bug as services/), crashing in `_auto_connect`; switched to structlog `get_logger` (also `sso.py`).
+- **LLM 用量未按用户归因**: agent / intent-classification calls didn't pass `tenant_id`/`user_id`; now threaded through.
+- **LLM client 健壮性**: gateway non-standard responses (HTML / error strings) no longer crash with `'str' object has no attribute 'choices'`.
+- **系统提示词作用域**: `get_prompt` falls back to `default`-tenant system templates; editing system prompts now takes effect at runtime.
+- **logger kwargs bug** (prompt_loader / prompt_engine / mcp_client / mcp_tool_bridge / debate_service): standard logger with kwargs broke prompt seeding at startup.
 - **Dashboard crash hardening**: `DashboardLists` and `DashboardCharts` now guard against undefined `items` / `data`, eliminating white-screen renders when the payload is empty or missing.
 
 ## [2.1.0] — 2026-08-05
