@@ -1250,47 +1250,10 @@ class QueryRecord(Base, TenantMixin):
 # ============================================================
 # 板块C 新增模型：补齐前端 404 页面对应的后端数据模型.
 #
-# - AccessPolicy: ABAC 访问策略（访问策略页）
 # - HitlRequest:  Human-in-the-loop 人工介入请求（HITL 页）
 # - EvalRecord:   NL2SQL / RAG 评估记录（评估管理页）
 # - ReflectionLog: 错误自省日志（自省页）
 # ============================================================
-
-
-class AccessPolicy(Base, TenantMixin):
-    """ABAC 访问策略 — 基于资源类型 + 动作 + 条件的访问控制.
-
-    优先级数字越小越先匹配；effect=allow/deny。
-    conditions 为 JSON（如 {"role": "auditor"}），可空。
-    """
-    __tablename__ = "access_policies"
-    __table_args__ = (
-        Index("ix_access_policies_tenant_resource", "tenant_id", "resource_type", "action"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    name: Mapped[str] = mapped_column(String(128))
-    # 资源类型：report / document / audit / approval / user / api_key
-    resource_type: Mapped[str] = mapped_column(String(64))
-    # 动作：read / write / delete / export / approve
-    action: Mapped[str] = mapped_column(String(64))
-    # 效果：allow / deny
-    effect: Mapped[str] = mapped_column(String(16), default="allow")
-    # 优先级：数字越小越先匹配
-    priority: Mapped[int] = mapped_column(Integer, default=100)
-    # 条件 JSON（可空），如 {"role": "auditor"}
-    conditions: Mapped[Optional[dict]] = mapped_column(JSON)
-    description: Mapped[Optional[str]] = mapped_column(Text)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    created_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
-    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, onupdate=func.now())
-
-    def __repr__(self) -> str:
-        return (
-            f"<AccessPolicy(id={self.id}, name='{self.name}', "
-            f"{self.resource_type}:{self.action}={self.effect})>"
-        )
 
 
 class HitlRequest(Base, TenantMixin):

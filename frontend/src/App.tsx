@@ -27,7 +27,6 @@ const ReflectionsPage = lazy(() => import('./pages/ReflectionsPage.tsx'))
 const UsersPage = lazy(() => import('./pages/UsersPage.tsx'))
 const ApiKeysPage = lazy(() => import('./pages/ApiKeysPage.tsx'))
 const LlmProvidersPage = lazy(() => import('./pages/LlmProvidersPage.tsx'))
-const AccessPoliciesPage = lazy(() => import('./pages/AccessPoliciesPage.tsx'))
 const ReportSubscriptionsPage = lazy(() => import('./pages/ReportSubscriptionsPage.tsx'))
 const ReportTemplatesPage = lazy(() => import('./pages/ReportTemplatesPage.tsx'))
 const SecurityPage = lazy(() => import('./pages/SecurityPage.tsx'))
@@ -243,14 +242,6 @@ function App() {
             element={
               <PrivateRoute roles={['admin']}>
                 <LlmProvidersPage />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/access-policies"
-            element={
-              <PrivateRoute roles={['admin']}>
-                <AccessPoliciesPage />
               </PrivateRoute>
             }
           />

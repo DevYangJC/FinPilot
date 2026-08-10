@@ -208,7 +208,6 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: ADMIN,
         children: [
           { path: '/users', labelKey: 'menu:items.users', icon: 'users' },
-          { path: '/access-policies', labelKey: 'menu:items.accessPolicies', icon: 'policies' },
           { path: '/api-keys', labelKey: 'menu:items.apiKeys', icon: 'apiKeys' },
         ],
       },

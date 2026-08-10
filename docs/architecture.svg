@@ -50,7 +50,7 @@
 
     <rect x="620" y="120" width="120" height="60" rx="8" fill="#FFFFFF" stroke="#1E5BFF" stroke-width="1.4"/>
     <text x="680" y="148" text-anchor="middle" font-weight="600">审计与安全</text>
-    <text x="680" y="166" text-anchor="middle" font-size="10" fill="#5A6B85">ABAC · TOTP · PII</text>
+    <text x="680" y="166" text-anchor="middle" font-size="10" fill="#5A6B85">RBAC · TOTP · PII</text>
 
     <rect x="760" y="120" width="140" height="60" rx="8" fill="#FFFFFF" stroke="#1E5BFF" stroke-width="1.4"/>
     <text x="830" y="148" text-anchor="middle" font-weight="600">管理后台</text>
@@ -99,7 +99,7 @@
     <!-- Row 2 -->
     <rect x="60"  y="380" width="245" height="60" rx="8" fill="#FFFFFF" stroke="#00875F" stroke-width="1.4"/>
     <text x="182" y="404" text-anchor="middle" font-weight="600">安全合规</text>
-    <text x="182" y="422" text-anchor="middle" font-size="10" fill="#5A6B85">ABAC · TOTP · PII · 注入防护 · 审计</text>
+    <text x="182" y="422" text-anchor="middle" font-size="10" fill="#5A6B85">RBAC · TOTP · PII · 注入防护 · 审计</text>
 
     <rect x="320" y="380" width="245" height="60" rx="8" fill="#FFFFFF" stroke="#00875F" stroke-width="1.4"/>
     <text x="442" y="404" text-anchor="middle" font-weight="600">运行记录服务</text>

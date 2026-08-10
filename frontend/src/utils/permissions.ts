@@ -56,7 +56,6 @@ export const ROUTE_PERMISSIONS = {
 
   // === 管理面板（admin/* 路径段） ===
   users: ['admin'] as RoleKey[],
-  'access-policies': ['admin'] as RoleKey[],
   'api-keys': ['admin'] as RoleKey[],
   'llm-providers': ['admin'] as RoleKey[],
   prompts: ['admin'] as RoleKey[],

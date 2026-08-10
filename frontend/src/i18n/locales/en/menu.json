@@ -25,7 +25,6 @@
     "evalManagement": "Evaluation",
     "userPermissions": "Users & Permissions",
     "users": "Users",
-    "accessPolicies": "Access Policies",
     "apiKeys": "API Keys",
     "aiResources": "AI Resources",
     "llmProviders": "LLM Providers",

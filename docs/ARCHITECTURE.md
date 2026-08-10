@@ -208,7 +208,7 @@ The chat UI is the control center; 19 commands are role-filtered:
 
 **Location**: `finpilot/security/`
 
-- ABAC (Attribute-Based Access Control)
+- RBAC + scoped API keys (role-based access; admin-level scopes admin-only)
 - TOTP 2FA (`pyotp`)
 - PII masking
 - SQL injection protection

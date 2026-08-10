@@ -85,7 +85,6 @@ _EXTENSION_ROUTERS: list[tuple[str, str]] = [
     # 板块C：前端 404 页面后端补齐
     (".api_keys", "router"),
     (".reflections", "router"),
-    (".access_policies", "router"),
     (".hitl", "router"),
     # 虚拟财务部门：账务核算层（凭证/期间/总账/试算）
     (".accounting", "router"),

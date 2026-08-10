@@ -42,7 +42,7 @@ FinPilot AI 项目组非常重视本项目及其社区的安全性。如果你�
 
 本项目内置以下安全机制，可在管理后台开启/关闭：
 
-- **ABAC**（基于属性的访问控制）：细粒度权限策略
+- **RBAC + 作用域 API Key**：基于角色（admin/analyst 等）的访问控制，API Key 带 scope 白名单，管理员级 scope 仅管理员可授予
 - **TOTP** 双因子认证：pyotp 实现，强制管理员可启用
 - **PII 脱敏**：敏感信息自动脱敏后再写日志
 - **注入防护**：`finpilot.security.guard.guard_llm_call` 在 LLM 调用前检测提示注入
