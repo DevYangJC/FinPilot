@@ -261,3 +261,41 @@ def assess_risk(ctx: ToolContext, **kwargs: Any) -> dict:
     except TypeError as exc:
         return {"error": f"参数格式错误: {exc}"}
     return report.to_dict()
+
+
+@tool_registry.register(
+    name="market_quote",
+    description=(
+        "获取指定股票/指数的实时行情快照（最新价、涨跌、成交量、市值）。"
+        "参数 symbol 为证券代码，如 600519.SS / 00700.HK / AAPL。"
+    ),
+    parameters_schema={"symbol": "str,必填,证券代码（如 600519.SS）"},
+    tags=["market", "data"],
+)
+def market_quote(ctx: ToolContext, **kwargs: Any) -> dict:
+    symbol = (kwargs.get("symbol") or "").strip()
+    if not symbol:
+        return {"error": "缺少参数: symbol"}
+    from finpilot.services.market_data import get_quote
+    return get_quote(symbol)
+
+
+@tool_registry.register(
+    name="market_financials",
+    description=(
+        "获取上市公司财务摘要（利润表/资产负债表/现金流）。"
+        "参数 symbol 为证券代码，statement 可选 income/balance/cashflow。"
+    ),
+    parameters_schema={
+        "symbol": "str,必填,证券代码",
+        "statement": "str,可选,income|balance|cashflow,默认 income",
+    },
+    tags=["market", "fundamental"],
+)
+def market_financials(ctx: ToolContext, **kwargs: Any) -> dict:
+    symbol = (kwargs.get("symbol") or "").strip()
+    if not symbol:
+        return {"error": "缺少参数: symbol"}
+    statement = (kwargs.get("statement") or "income").strip()
+    from finpilot.services.market_data import get_financials
+    return get_financials(symbol, statement)
