@@ -697,6 +697,8 @@ def react_agent_node(
             temperature=0.2,
             max_tokens=800,
             stop=["\nObservation"],
+            tenant_id=tenant_id,
+            user_id=str(user_id) if user_id is not None else None,
         )
     except LLMUnavailableError as exc:
         logger.warning("react_llm_unavailable: %s", exc)

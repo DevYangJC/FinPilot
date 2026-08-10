@@ -229,6 +229,14 @@ class LLMClient:
                     return _canned_response(system_prompt, user_prompt)
                 raise LLMUnavailableError(str(exc)) from exc
 
+            # 防御：网关可能返回非标准响应(如 HTML 错误页 / 错误串)，直接访问 .choices 会崩。
+            # 这种情况统一抛 LLMUnavailableError，由上层优雅降级，而不是让
+            # 'str' object has no attribute 'choices' 之类的崩溃穿透到业务层。
+            if not getattr(resp, "choices", None):
+                call_success = False
+                call_error = "LLM 网关返回了非标准响应（无 choices）"
+                logger.error("LLM invalid response model=%s resp_type=%s", self.config.model_name, type(resp).__name__)
+                raise LLMUnavailableError(call_error)
             content = _extract_message_content(resp.choices[0].message)
             usage = resp.usage
             self.last_usage = usage  # 供上层（run_agent/chat handler）提取 token 用量

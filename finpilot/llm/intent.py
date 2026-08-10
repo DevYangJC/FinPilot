@@ -41,6 +41,8 @@ def classify_intent(
     question: str,
     history: Optional[list] = None,
     db=None,
+    tenant_id: Optional[str] = None,
+    user_id: Optional[str] = None,
 ) -> dict:
     """
     识别用户意图，返回 {"intent": str, "reasoning": str}
@@ -56,7 +58,7 @@ def classify_intent(
         return {"intent": "unknown", "reasoning": "无 db 上下文，规则未命中，降级为 unknown"}
 
     # 3. LLM 分类（带降级）
-    llm_result = _classify_by_llm(question, history, db)
+    llm_result = _classify_by_llm(question, history, db, tenant_id=tenant_id, user_id=user_id)
     if llm_result is not None:
         return llm_result
 
@@ -73,7 +75,9 @@ def _match_rule(question: str) -> tuple[Optional[str], str]:
     return None, ""
 
 
-def _classify_by_llm(question: str, history: Optional[list], db) -> Optional[dict]:
+def _classify_by_llm(question: str, history: Optional[list], db,
+                     tenant_id: Optional[str] = None,
+                     user_id: Optional[str] = None) -> Optional[dict]:
     """调用 LLM 进行意图分类，失败时返回 None 触发降级
 
     板块F（多轮意图重路由）：把会话历史拼进 user_prompt，使分类器在多轮场景下
@@ -102,7 +106,9 @@ def _classify_by_llm(question: str, history: Optional[list], db) -> Optional[dic
             user_prompt = INTENT_CLASSIFICATION_USER_WITH_HISTORY.format(history=history_text, question=question)
         else:
             user_prompt = INTENT_CLASSIFICATION_USER.format(question=question)
-        raw = client.chat(system_prompt, user_prompt, temperature=0.0, max_tokens=200)
+        raw = client.chat(system_prompt, user_prompt, temperature=0.0, max_tokens=200,
+                          tenant_id=tenant_id,
+                          user_id=str(user_id) if user_id is not None else None)
         return _parse_llm_intent(raw)
     except LLMUnavailableError as exc:
         # LLM 不可用时降级

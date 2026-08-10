@@ -116,7 +116,8 @@ def run_agent(
     # 1. 意图识别 + 参数抽取（规则优先，LLM 不可用时各自内部降级）
     #    用 intent_question（原始问题）做分类，避免被注入的文件上下文关键词污染
     classify_target = intent_question or question
-    intent_result = classify_intent(classify_target, history=history, db=db)
+    intent_result = classify_intent(classify_target, history=history, db=db,
+                                    tenant_id=tenant_id, user_id=user_id)
     intent = intent_result.get("intent", "unknown")
     parameters = extract_parameters(classify_target, intent, history=history, db=db)
 
