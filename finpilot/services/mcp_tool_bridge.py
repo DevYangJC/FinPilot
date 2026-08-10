@@ -15,7 +15,7 @@
 
 from __future__ import annotations
 
-import logging
+from finpilot.core.logging import get_logger
 import re
 from typing import Any
 
@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from finpilot.agent.tool_registry import ToolContext, ToolSpec, tool_registry
 from finpilot.services.mcp_client import McpConnectionManager, mcp_manager, run_async
 
-logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
+logger = get_logger(__name__)
 
 # 已注册的 MCP 工具，按 server_id 分组：{server_id: {tool_name_in_registry, ...}}
 _registered_mcp_tools: dict[str, set[str]] = {}

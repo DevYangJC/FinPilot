@@ -22,7 +22,7 @@ from __future__ import annotations
 import asyncio
 import atexit
 import json
-import logging
+from finpilot.core.logging import get_logger
 import os
 import shlex
 import threading
@@ -39,9 +39,7 @@ from finpilot.database.models import McpServerConfig
 
 # 使用 logging 的 extra kwargs 风格（logger.info("msg", key=val)），
 # typeshed 的签名未反映该运行时行为，声明为 Any 避免误报
-logger: Any = logging.getLogger(__name__)
-
-# ---------------------------------------------------------------------------
+logger = get_logger(__name__)
 # 常量
 # ---------------------------------------------------------------------------
 

@@ -21,7 +21,7 @@
 from __future__ import annotations
 
 import hashlib
-import logging
+from finpilot.core.logging import get_logger
 import re
 import time
 from datetime import datetime, timezone
@@ -39,7 +39,7 @@ from finpilot.database.models import (
     PromptVersion,
 )
 
-logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
+logger = get_logger(__name__)
 
 # Few-shot 注入默认数量
 DEFAULT_FEW_SHOT_LIMIT = 3

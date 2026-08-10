@@ -7,14 +7,15 @@
 from __future__ import annotations
 
 import json
-import logging
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from finpilot.database.models import PromptTemplate
 
-logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
+from finpilot.core.logging import get_logger
+
+logger = get_logger(__name__)
 
 # 硬编码默认提示词（降级使用）— 懒加载，避免与 finpilot.llm 的循环导入
 _DEFAULTS: dict[str, str] | None = None
@@ -98,24 +99,26 @@ def get_prompt(
     if cached is not None:
         return cached
 
-    # 尝试从 DB 加载
+    # 尝试从 DB 加载：先查用户租户，若无则回退到系统默认租户(default)，
+    # 使 seed 的全局系统提示词(如 ReAct 系统提示词)在运行时真正生效，
+    # 同时允许各租户用管理后台的模板覆盖默认。
     if db is not None:
         try:
             template_type = _KEY_TO_TYPE.get(key, key)
-            # 按 name 精确查找，或按 type 找第一个激活的
-            tpl = (
-                db.query(PromptTemplate)
-                .filter(
-                    PromptTemplate.tenant_id == tenant_id,
-                    PromptTemplate.template_type == template_type,
-                    PromptTemplate.is_active.is_(True),
+            for tid in (tenant_id, "default"):
+                tpl = (
+                    db.query(PromptTemplate)
+                    .filter(
+                        PromptTemplate.tenant_id == tid,
+                        PromptTemplate.template_type == template_type,
+                        PromptTemplate.is_active.is_(True),
+                    )
+                    .order_by(PromptTemplate.updated_at.desc())
+                    .first()
                 )
-                .order_by(PromptTemplate.updated_at.desc())
-                .first()
-            )
-            if tpl and tpl.content:
-                _cache[cache_key] = tpl.content
-                return tpl.content
+                if tpl and tpl.content:
+                    _cache[cache_key] = tpl.content
+                    return tpl.content
         except Exception as exc:  # noqa: BLE001
             logger.warning("prompt_loader_db_failed", key=key, error=str(exc))
 

@@ -81,8 +81,9 @@ def list_prompts(
     # 容忍过大的 page_size：直接截断到上限，而非返回 422，保证前端健壮性
     page_size = min(page_size, 100)
     tenant_id = str(current_user.get("user_id", "default"))
+    # 列表同时展示用户租户模板 + 系统默认(default)模板，便于管理全局系统提示词
     query = db.query(PromptTemplate).filter(
-        PromptTemplate.tenant_id == tenant_id,
+        PromptTemplate.tenant_id.in_([tenant_id, "default"]),
     )
     if template_type:
         query = query.filter(PromptTemplate.template_type == template_type)

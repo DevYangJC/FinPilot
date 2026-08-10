@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-import logging
+from finpilot.core.logging import get_logger
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,7 +18,7 @@ from finpilot.llm.client import LLMClient
 from finpilot.llm.config import get_default_config
 from finpilot.llm import LLMUnavailableError
 
-logger: Any = logging.getLogger(__name__)  # logging extra kwargs 模式，typeshed 不覆盖，声明 Any
+logger = get_logger(__name__)
 
 BULL_SYSTEM_PROMPT = """你是一位乐观的财务分析师（看涨分析师）。
 
