@@ -214,33 +214,57 @@ class PromptEvaluateRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 class ReportSubscriptionCreate(BaseModel):
-    """报告订阅创建请求."""
+    """报告订阅创建请求（对齐前端 SubscriptionFormModal 与 ReportSubscription 模型）."""
     name: str = Field(..., description="订阅名称")
-    template_id: str | None = Field(default=None, description="关联模板 ID")
-    schedule_cron: str | None = Field(default=None, description="调度 cron 表达式")
-    is_active: bool = True
-    config: dict[str, Any] = Field(default_factory=dict, description="订阅配置")
+    report_type: str = Field(..., description="报告类型: profit/balance/cash/custom")
+    parameters: dict[str, Any] = Field(default_factory=dict, description="报告生成参数")
+    frequency: str = Field("daily", description="调度频率: daily/weekly/monthly")
+    at_hour: int = Field(8, ge=0, le=23, description="执行小时(UTC)")
+    at_minute: int = Field(0, ge=0, le=59, description="执行分钟")
+    day_of_week: int | None = Field(default=None, ge=0, le=6, description="weekly: 0=周一..6=周日")
+    day_of_month: int | None = Field(default=None, ge=1, le=28, description="monthly: 1-28")
+    export_format: str = Field("pdf", description="导出格式: pdf/xlsx/markdown/json")
+    channels: list[str] = Field(default_factory=list, description="通知渠道: in_app/email/im")
+    recipients: list[str] = Field(default_factory=list, description="接收方列表")
+    is_active: str = Field("Y", description="是否启用: Y/N")
 
 
 class ReportSubscriptionUpdate(BaseModel):
     """报告订阅更新请求."""
     name: str | None = None
-    template_id: str | None = None
-    schedule_cron: str | None = None
-    is_active: bool | None = None
-    config: dict[str, Any] | None = None
+    report_type: str | None = None
+    parameters: dict[str, Any] | None = None
+    frequency: str | None = None
+    at_hour: int | None = Field(default=None, ge=0, le=23)
+    at_minute: int | None = Field(default=None, ge=0, le=59)
+    day_of_week: int | None = Field(default=None, ge=0, le=6)
+    day_of_month: int | None = Field(default=None, ge=1, le=28)
+    export_format: str | None = None
+    channels: list[str] | None = None
+    recipients: list[str] | None = None
+    is_active: str | None = Field(default=None, description="Y/N")
 
 
 class ReportSubscriptionResponse(BaseModel):
-    """报告订阅响应."""
+    """报告订阅响应（对齐 ReportSubscription ORM 字段）."""
     model_config = ConfigDict(from_attributes=True)
     id: str
+    tenant_id: str
+    created_by: str | None = None
     name: str
-    template_id: str | None = None
-    schedule_cron: str | None = None
-    is_active: bool = True
-    config: dict[str, Any] = Field(default_factory=dict)
+    report_type: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    frequency: str = "daily"
+    at_hour: int = 8
+    at_minute: int = 0
+    day_of_week: int | None = None
+    day_of_month: int | None = None
+    export_format: str = "pdf"
+    channels: list[str] = Field(default_factory=list)
+    recipients: list[str] = Field(default_factory=list)
+    is_active: str = "Y"
     last_run_at: str | None = None
+    next_run_at: str | None = None
     last_report_id: str | None = None
     last_error: str | None = None
 

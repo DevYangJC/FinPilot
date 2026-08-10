@@ -594,11 +594,13 @@ def get_prompt(
 ) -> dict[str, Any]:
     """获取单个提示词模板."""
     tenant_id = str(current_user.get("user_id", "default"))
+    # 允许访问系统默认(default)模板：列表同时展示用户租户与 default，
+    # 详情/编辑需保持一致，否则列表里看到的系统模板点进去报"不存在"。
     tpl = (
         db.query(PromptTemplate)
         .filter(
             PromptTemplate.id == template_id,
-            PromptTemplate.tenant_id == tenant_id,
+            PromptTemplate.tenant_id.in_([tenant_id, "default"]),
         )
         .first()
     )
@@ -661,7 +663,7 @@ def update_prompt(
         db.query(PromptTemplate)
         .filter(
             PromptTemplate.id == template_id,
-            PromptTemplate.tenant_id == tenant_id,
+            PromptTemplate.tenant_id.in_([tenant_id, "default"]),
         )
         .first()
     )
@@ -705,7 +707,7 @@ def delete_prompt(
         db.query(PromptTemplate)
         .filter(
             PromptTemplate.id == template_id,
-            PromptTemplate.tenant_id == tenant_id,
+            PromptTemplate.tenant_id.in_([tenant_id, "default"]),
         )
         .first()
     )
@@ -737,7 +739,7 @@ def toggle_prompt(
         db.query(PromptTemplate)
         .filter(
             PromptTemplate.id == template_id,
-            PromptTemplate.tenant_id == tenant_id,
+            PromptTemplate.tenant_id.in_([tenant_id, "default"]),
         )
         .first()
     )
@@ -768,7 +770,7 @@ def duplicate_prompt(
         db.query(PromptTemplate)
         .filter(
             PromptTemplate.id == template_id,
-            PromptTemplate.tenant_id == tenant_id,
+            PromptTemplate.tenant_id.in_([tenant_id, "default"]),
         )
         .first()
     )
@@ -824,7 +826,7 @@ def render_prompt_by_id(
         db.query(PromptTemplate)
         .filter(
             PromptTemplate.id == template_id,
-            PromptTemplate.tenant_id == tenant_id,
+            PromptTemplate.tenant_id.in_([tenant_id, "default"]),
         )
         .first()
     )
@@ -929,7 +931,7 @@ def test_render_prompt(
         db.query(PromptTemplate)
         .filter(
             PromptTemplate.id == template_id,
-            PromptTemplate.tenant_id == tenant_id,
+            PromptTemplate.tenant_id.in_([tenant_id, "default"]),
         )
         .first()
     )
@@ -966,7 +968,7 @@ def evaluate_prompt(
         db.query(PromptTemplate)
         .filter(
             PromptTemplate.id == template_id,
-            PromptTemplate.tenant_id == tenant_id,
+            PromptTemplate.tenant_id.in_([tenant_id, "default"]),
         )
         .first()
     )
