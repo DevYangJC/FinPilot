@@ -51,8 +51,11 @@ Every output is **computed by code and narrated by the model**, with a complete 
 | :--- | :--- |
 | 🤖 Conversational Q&A | Upload Excel/PDF/CSV/DOCX in chat; SSE streaming with live reasoning steps |
 | 📊 Financial Modeling | DCF · DDM · LBO · WACC · comparables · Monte Carlo — deterministic, pure-Python calculators |
-| 📑 Report Center | Template-based reports, subscription push, approval workflow |
+| 📑 Report Center | Template-based reports, subscription push, approval workflow; export to PDF / Excel / PPT / Markdown / JSON with export history |
 | 🔍 RAG Document Q&A | BM25 + vector + RRF fusion retrieval; multi-format document parsers |
+| 📈 LLM Usage & Cost | Per-user token/cost tracking, cost dashboard, monthly budget vs spend, per-model pricing |
+| 🌐 Market Data | Real-time quotes, historical candles & fundamentals via agent tools (A/HK/US tickers) |
+| 🎯 Agent Modes | ReAct · multi-agent investment debate · explainability (configurable per agent) |
 | 🛡 Security & Compliance | Role-based access + scoped API keys, TOTP 2FA, PII masking, SQL-injection sandbox, prompt-injection guard, audit log |
 | 📡 Run-Log | Live monitoring: logs, Q&A replay, module status, statistics |
 | 🧰 Extensibility | Tools · Skills · MCP servers · code sandbox · prompt management |
@@ -98,7 +101,7 @@ Every output is **computed by code and narrated by the model**, with a complete 
 2. **Fully traceable.** Every API call, Q&A turn, and module operation is recorded in the run-log, enabling step-by-step replay and audit.
 3. **Chat as a control plane.** A role-filtered command palette (`/`) lets administrators operate the entire system from the conversation; regular users only see what their permissions allow.
 
-Additional enterprise features: RAG document Q&A (BM25 + vector + RRF fusion), Excel/PDF/DOCX parsing, role-based access with scoped API keys, TOTP 2FA, mobile-responsive UI, and a layered error system that identifies the exact layer of failure.
+Additional enterprise features: RAG document Q&A (BM25 + vector + RRF fusion), Excel/PDF/DOCX parsing, role-based access with scoped API keys, TOTP 2FA, per-user LLM cost tracking, real-time market data tools, mobile-responsive UI, and a layered error system that identifies the exact layer of failure.
 
 ---
 
