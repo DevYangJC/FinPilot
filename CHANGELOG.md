@@ -14,6 +14,9 @@
 ### Added
 - **通用智能体能力补强（第一批）**：统一错误码体系（`shared/errors.py`，11 错误码 + BusinessError 三段式）、文本处理（`text_processing.py`：关键词/摘要/去重/情感 + 4 个 agent 工具）、编排执行层（`orchestrator.py`：plan_execute/supervisor/subagent/handoff，`dispatch_subagent` 工具）。
 
+### Added
+- **通用智能体能力补强（第二批）**：插件系统（目录扫描+工具热加载）、Webhook 触发（外部事件驱动 agent 执行）、企业治理（登录审计/成本分摊/密码策略/数据库备份）。
+
 ### Fixed
 - **Redis 运行期故障加固**：`core/session.py` 的 `_check_redis()` 改为真实端口探测，并包裹 `get/create` 的 Redis 操作，运行期故障自动降级到 SQLite，避免管理端点 500。
 
