@@ -604,6 +604,139 @@ const subscriptionsListCommand: SlashCommand = {
 /*  命令注册表                                                         */
 /* ------------------------------------------------------------------ */
 
+/* ============== 提示词 / 技能 / Agent 管理命令（admin） ============== */
+
+const promptsListCommand: SlashCommand = {
+  name: 'prompts list', description: '查看提示词模板列表（管理员）', usage: '/prompts list', args: [], role: 'admin', category: 'system',
+  handler: async () => run(async () => {
+    const data = unwrap<{ items?: Array<Record<string, unknown>>; total?: number }>(await adminApi.get('/prompts', { params: { page: 1, page_size: 50 } }))
+    const items = data?.items || []
+    if (!items.length) return '_(暂无提示词模板)_'
+    const rows = items.map((p) => ({ id: String(p.id ?? '—'), name: String(p.name ?? '—'), type: String(p.template_type ?? p.category ?? '—'), active: p.is_active ? '✓' : '—' }))
+    return `### 提示词模板（共 ${data?.total ?? items.length} 个）\n\n${renderTable(rows, [{ key: 'id', label: 'ID' }, { key: 'name', label: '名称' }, { key: 'type', label: '类型' }, { key: 'active', label: '启用' }])}\n\n用 \`/prompts view <id>\` 查看内容`
+  }),
+}
+
+const promptsViewCommand: SlashCommand = {
+  name: 'prompts view', description: '查看提示词内容（管理员）', usage: '/prompts view <id>', args: [{ name: 'id', description: '提示词 ID', required: true }], role: 'admin', category: 'system',
+  handler: async (args) => run(async () => {
+    if (!args.id) throw new Error('请提供提示词 ID')
+    const data = unwrap<Record<string, unknown>>(await adminApi.get(`/prompts/${encodeURIComponent(args.id)}`))
+    const content = String(data?.content ?? data?.system_prompt ?? '—')
+    return [`### 提示词 #${args.id}`, '', '```text', content.slice(0, 3000), '```'].join('\n')
+  }),
+}
+
+const skillsListCommand: SlashCommand = {
+  name: 'skills list', description: '查看技能列表（管理员）', usage: '/skills list', args: [], role: 'admin', category: 'system',
+  handler: async () => run(async () => {
+    const data = unwrap<{ items?: Array<Record<string, unknown>>; total?: number }>(await adminApi.get('/skills', { params: { page: 1, page_size: 50 } }))
+    const items = data?.items || []
+    if (!items.length) return '_(暂无技能，用 /skills create 新建)_'
+    const rows = items.map((s) => ({ id: String(s.id ?? '—'), name: String(s.display_name ?? s.name ?? '—'), category: String(s.category ?? '—'), tools: Array.isArray(s.tool_ids) ? String(s.tool_ids.length) : '—', active: s.is_active ? '✓' : '—' }))
+    return `### 技能列表（共 ${data?.total ?? items.length} 个）\n\n${renderTable(rows, [{ key: 'id', label: 'ID' }, { key: 'name', label: '名称' }, { key: 'category', label: '分类' }, { key: 'tools', label: '工具数' }, { key: 'active', label: '启用' }])}`
+  }),
+}
+
+const skillsCreateCommand: SlashCommand = {
+  name: 'skills create', description: '创建技能（管理员）', usage: '/skills create <名称>', args: [{ name: 'name', description: '技能名称', required: true }], role: 'admin', category: 'system',
+  handler: async (args) => run(async () => {
+    const name = (args.name || '').trim(); if (!name) throw new Error('请提供技能名称')
+    const data = unwrap<Record<string, unknown>>(await adminApi.post('/skills', { name, display_name: name, category: '通用助手', is_active: true }))
+    return `### ✅ 技能已创建\n\n- **ID**: ${String(data?.id ?? '?')}\n- **名称**: ${name}\n\n可在「技能管理」为其关联工具与提示词`
+  }),
+}
+
+const agentsListCommand: SlashCommand = {
+  name: 'agents list', description: '查看 Agent 专家列表（管理员）', usage: '/agents list', args: [], role: 'admin', category: 'system',
+  handler: async () => run(async () => {
+    const data = unwrap<{ items?: Array<Record<string, unknown>>; total?: number }>(await adminApi.get('/agent-configs', { params: { page: 1, page_size: 50 } }))
+    const items = data?.items || []
+    if (!items.length) return '_(暂无 Agent 专家，用 /agents create 新建)_'
+    const rows = items.map((a) => ({ id: String(a.id ?? '—'), name: String(a.display_name ?? a.name ?? '—'), type: String(a.agent_type ?? '—'), active: a.is_active ? '✓' : '—' }))
+    return `### Agent 专家（共 ${data?.total ?? items.length} 个）\n\n${renderTable(rows, [{ key: 'id', label: 'ID' }, { key: 'name', label: '名称' }, { key: 'type', label: '模式' }, { key: 'active', label: '启用' }])}`
+  }),
+}
+
+const agentsCreateCommand: SlashCommand = {
+  name: 'agents create', description: '创建 Agent 专家（管理员）', usage: '/agents create <名称> [模式]', args: [{ name: 'name', description: '专家名称', required: true }, { name: 'type', description: 'react/debate/plan_execute', required: false }], role: 'admin', category: 'system',
+  handler: async (args) => run(async () => {
+    const name = (args.name || '').trim(); if (!name) throw new Error('请提供 Agent 名称')
+    const type = (args.type || 'react').trim() || 'react'
+    const data = unwrap<Record<string, unknown>>(await adminApi.post('/agent-configs', { name, display_name: name, agent_type: type, max_iterations: 10, is_active: true }))
+    return `### ✅ Agent 专家已创建\n\n- **ID**: ${String(data?.id ?? '?')}\n- **名称**: ${name}\n- **模式**: ${type}`
+  }),
+}
+
+/* ============== 通用数据命令（user） ============== */
+
+const chartCommand: SlashCommand = {
+  name: 'chart', description: '生成图表：折线/柱状/饼图/散点/面积', usage: '/chart bar 标题 1月,2月 120,150', args: [{ name: 'type', description: 'line/bar/pie/scatter/area', required: true }, { name: 'title', description: '标题', required: false }, { name: 'labels', description: '标签(逗号分隔)', required: false }, { name: 'values', description: '数值(逗号分隔)', required: false }], role: 'user', category: 'data',
+  handler: async (args) => run(async () => {
+    const type = (args.type || 'line').trim().toLowerCase()
+    const title = (args.title || '').trim() || '数据图表'
+    const labels = (args.labels || '').split(',').map((s) => s.trim()).filter(Boolean)
+    const values = (args.values || '').split(',').map((s) => parseFloat(s.trim())).filter((n) => !Number.isNaN(n))
+    if (!values.length) throw new Error('请提供数值（逗号分隔）')
+    const data = labels.length === values.length ? { x: labels, y: values } : { y: values }
+    const resp = await api.post('/chart', { data, chart_type: type, title })
+    const body = resp.data as { code?: number; data?: { image?: string }; message?: string }
+    if (!body?.data?.image) throw new Error(body?.message || '图表生成失败')
+    return `![${title}](data:image/png;base64,${body.data.image})\n\n**${title}**（${type} 图 · ${values.length} 个数据点）`
+  }),
+}
+
+const kpiCommand: SlashCommand = {
+  name: 'kpi', description: '查看 KPI 指标概览', usage: '/kpi', args: [], role: 'user', category: 'data',
+  handler: async () => run(async () => {
+    const data = unwrap<Record<string, unknown> | Array<Record<string, unknown>>>(await api.get('/metrics/overview'))
+    if (Array.isArray(data)) {
+      const rows = data.map((k) => ({ name: String(k.name ?? k.metric ?? '—'), value: String(k.value ?? '—'), change: String(k.change ?? k.growth ?? '—') }))
+      return `### KPI 指标概览\n\n${renderTable(rows, [{ key: 'name', label: '指标' }, { key: 'value', label: '值' }, { key: 'change', label: '变化' }])}`
+    }
+    return `### KPI 指标概览\n\n${Object.entries(data || {}).map(([k, v]) => `- **${k}**: ${v ?? '—'}`).join('\n')}`
+  }),
+}
+
+const usageCommand: SlashCommand = {
+  name: 'usage', description: '查看 LLM 用量与成本', usage: '/usage', args: [], role: 'user', category: 'data',
+  handler: async () => run(async () => {
+    const data = unwrap<{ calls?: number; total_tokens?: number; total_cost?: number; by_model?: Array<Record<string, unknown>> }>(await api.get('/usage/summary', { params: { days: 7 } }))
+    const lines = [
+      '### LLM 用量（近 7 天）', '',
+      `- **调用次数**: ${data?.calls ?? '—'}`,
+      `- **总 Token**: ${data?.total_tokens ?? '—'}`,
+      `- **总成本**: ¥${data?.total_cost ?? '—'}`,
+    ]
+    const byModel = data?.by_model || []
+    if (byModel.length) {
+      const rows = byModel.map((m) => ({ model: String(m.model ?? '—'), calls: String(m.calls ?? '—'), tokens: String(m.tokens_in ?? '—'), cost: String(m.cost ?? '—') }))
+      lines.push('', '### 按模型', '', renderTable(rows, [{ key: 'model', label: '模型' }, { key: 'calls', label: '调用' }, { key: 'tokens', label: 'Token' }, { key: 'cost', label: '成本' }]))
+    }
+    return lines.join('\n')
+  }),
+}
+
+const ratiosCommand: SlashCommand = {
+  name: 'ratios', description: '计算财务比率（盈利能力/流动性/偿债能力）', usage: '/ratios', args: [], role: 'user', category: 'data',
+  handler: async () => run(async () => {
+    const data = unwrap<Array<Record<string, unknown>> | Record<string, unknown>>(await api.get('/ratios/compute'))
+    if (Array.isArray(data)) {
+      const rows = data.map((r) => ({ name: String(r.name ?? '—'), value: String(r.value ?? '—'), category: String(r.category ?? '—') }))
+      return `### 财务比率\n\n${renderTable(rows, [{ key: 'name', label: '指标' }, { key: 'value', label: '值' }, { key: 'category', label: '类别' }])}`
+    }
+    return `### 财务比率\n\n${Object.entries(data || {}).map(([k, v]) => `- **${k}**: ${v ?? '—'}`).join('\n')}`
+  }),
+}
+
+const departmentCommand: SlashCommand = {
+  name: 'department', description: '查看财务部门工作台概览', usage: '/department', args: [], role: 'user', category: 'data',
+  handler: async () => run(async () => {
+    const data = unwrap<Record<string, unknown>>(await api.get('/department/overview'))
+    return `### 财务部门工作台\n\n${Object.entries(data || {}).map(([k, v]) => `- **${k}**: ${v ?? '—'}`).join('\n')}`
+  }),
+}
+
 export const SLASH_COMMANDS: SlashCommand[] = [
   helpCommand,
   dashboardCommand,
@@ -615,6 +748,12 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   reportsStatusCommand,
   factorCategoriesCommand,
   backtestStrategiesCommand,
+  // 通用数据
+  chartCommand,
+  kpiCommand,
+  usageCommand,
+  ratiosCommand,
+  departmentCommand,
   // admin only
   adminStatusCommand,
   adminHealthCommand,
@@ -625,6 +764,13 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   modelsTestCommand,
   templatesListCommand,
   subscriptionsListCommand,
+  // 提示词 / 技能 / Agent
+  promptsListCommand,
+  promptsViewCommand,
+  skillsListCommand,
+  skillsCreateCommand,
+  agentsListCommand,
+  agentsCreateCommand,
 ]
 
 /** 按角色过滤可用命令 */

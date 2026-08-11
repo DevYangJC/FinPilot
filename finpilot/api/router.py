@@ -97,6 +97,8 @@ _EXTENSION_ROUTERS: list[tuple[str, str]] = [
     (".prompt_few_shot", "router"),
     # 站内通知（前端 NotificationBell 组件）
     (".notifications", "router"),
+    # 图表生成
+    (".chart", "router"),
 ]
 
 

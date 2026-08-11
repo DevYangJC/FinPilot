@@ -8,6 +8,9 @@
 - **README 演示视频更新（三语）**：替换为真实运行环境的精炼演示（1:02，含登录/文档问答/图表/斜杠命令/点击导航），附完整版（3:57），中/英/日 README 同步。
 - **对话图表生成**：新增 `services/charting.py` + `/api/v1/chart` 端点 + `/chart` 斜杠命令，对话内直接生成折线/柱状/饼图/散点/面积图并渲染。
 
+### Added
+- **对话命令补齐（chat-as-control）**：新增 10 个斜杠命令，对话可调动全部核心功能——`/prompts list|view`、`/skills list|create`、`/agents list|create`（提示词/技能/Agent 管理）、`/chart`（生成图表）、`/kpi`（指标）、`/usage`（LLM 用量成本）、`/ratios`（财务比率）、`/department`（部门工作台）。新增 `charting.py` + `/api/v1/chart` 后端。
+
 ### Fixed
 - **Redis 运行期故障加固**：`core/session.py` 的 `_check_redis()` 改为真实端口探测，并包裹 `get/create` 的 Redis 操作，运行期故障自动降级到 SQLite，避免管理端点 500。
 
