@@ -67,11 +67,11 @@ Every output is **computed by code and narrated by the model**, with a complete 
 
 ## Product Showcase
 
-**Product demo (5:21, silent):** recorded on a live session — real login, real LLM calls, and real SQL executed against a real database.
+**Product demo (1:02, silent):** a live session — real login, real LLM calls, conversational Q&A with document upload, chart generation (`/chart`), slash-command management, and click-through navigation. Loading/loading-spinner segments were trimmed so only the core flows remain.
 
 <video controls src="docs/media/finpilot_demo.mp4" width="100%"></video>
 
-<sub>[⬇ Download mp4](docs/media/finpilot_demo.mp4) if inline playback is not supported</sub>
+<sub>[⬇ Download mp4](docs/media/finpilot_demo.mp4) if inline playback is not supported · [Full-length demo (3:57)](docs/media/finpilot_demo_full.mp4)</sub>
 
 | Login | Dashboard |
 |:---:|:---:|
