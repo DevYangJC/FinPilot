@@ -11,6 +11,9 @@
 ### Added
 - **对话命令补齐（chat-as-control）**：新增 10 个斜杠命令，对话可调动全部核心功能——`/prompts list|view`、`/skills list|create`、`/agents list|create`（提示词/技能/Agent 管理）、`/chart`（生成图表）、`/kpi`（指标）、`/usage`（LLM 用量成本）、`/ratios`（财务比率）、`/department`（部门工作台）。新增 `charting.py` + `/api/v1/chart` 后端。
 
+### Added
+- **通用智能体能力补强（第一批）**：统一错误码体系（`shared/errors.py`，11 错误码 + BusinessError 三段式）、文本处理（`text_processing.py`：关键词/摘要/去重/情感 + 4 个 agent 工具）、编排执行层（`orchestrator.py`：plan_execute/supervisor/subagent/handoff，`dispatch_subagent` 工具）。
+
 ### Fixed
 - **Redis 运行期故障加固**：`core/session.py` 的 `_check_redis()` 改为真实端口探测，并包裹 `get/create` 的 Redis 操作，运行期故障自动降级到 SQLite，避免管理端点 500。
 

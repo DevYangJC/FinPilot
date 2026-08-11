@@ -75,3 +75,5 @@ mcp>=1.0.0
 
 # ── PostgreSQL driver (for Cloud SQL deployment) ──
 pg8000>=1.30.0
+# 文本处理
+jieba>=0.42.1

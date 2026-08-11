@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+from . import orchestrator as _orch  # noqa
+from . import text_tools as _text  # noqa
 from . import tools as _tools  # noqa: F401  触发内置工具注册
 from . import finance_tools as _finance_tools  # noqa: F401  触发财务部门对话工具注册
 from .graph import build_agent, make_thread_id, run_agent
