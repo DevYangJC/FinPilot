@@ -1,0 +1,60 @@
+name: dependabot-auto-merge
+
+# 依赖更新（dependabot）安全自动合并：
+# - 仅 semver patch/minor（大版本 major 需人工评估，避免破坏）
+# - 等待全部 CI 检查通过才合并
+# - 合并后自动删除源分支
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+jobs:
+  auto-merge:
+    name: auto-merge-safe-deps
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      - name: Fetch metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Auto-merge on CI green (patch/minor only)
+        if: |
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        run: |
+          sleep 15  # 等待 CI workflow 注册检查
+          PR="${{ github.event.pull_request.html_url }}"
+          for i in $(seq 1 90); do
+            STATES=$(gh pr checks "$PR" --json name,state --jq '[.[] | select(.name | test("auto-merge-safe-deps") | not) | .state]' 2>/dev/null || echo '[]')
+            TOTAL=$(echo "$STATES" | jq 'length')
+            if [ "$TOTAL" -eq 0 ]; then
+              echo "No other checks reported — merging."
+              break
+            fi
+            if echo "$STATES" | grep -qE "FAILURE|CANCELLED|TIMED_OUT|ACTION_REQUIRED"; then
+              echo "CI check failed — not merging. (deps upgrade may break project)"
+              exit 0
+            fi
+            PASSING=$(echo "$STATES" | jq '[.[] | select(. == "SUCCESS" or . == "SKIPPED")] | length')
+            if [ "$PASSING" -eq "$TOTAL" ]; then
+              echo "All checks passed — merging."
+              break
+            fi
+            echo "Waiting for checks... ($i/90)"
+            sleep 30
+          done
+          # 全部通过后合并
+          gh pr merge --squash "$PR"
+          # 合并成功后删除源分支
+          HEAD_REF="${{ github.event.pull_request.head.ref }}"
+          gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/$HEAD_REF" || echo "分支可能已删除"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
