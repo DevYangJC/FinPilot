@@ -5,6 +5,14 @@
 ## [Unreleased]
 
 ### Added
+- **README 演示视频更新（三语）**：替换为真实运行环境的精炼演示（1:02，含登录/文档问答/图表/斜杠命令/点击导航），附完整版（3:57），中/英/日 README 同步。
+- **对话图表生成**：新增 `services/charting.py` + `/api/v1/chart` 端点 + `/chart` 斜杠命令，对话内直接生成折线/柱状/饼图/散点/面积图并渲染。
+
+### Fixed
+- **Redis 运行期故障加固**：`core/session.py` 的 `_check_redis()` 改为真实端口探测，并包裹 `get/create` 的 Redis 操作，运行期故障自动降级到 SQLite，避免管理端点 500。
+
+
+### Added
 - **LLM 用量与成本管控**: per-user token/cost tracking + `/usage` dashboard (summary / pricing / budget); auto-recorded on every LLM call.
 - **报告导出增强**: PPT export (branded slide deck) + export history (`/reports/export-history`).
 - **实时行情数据**: `services/market_data.py` + `market_quote` / `market_financials` agent tools (A/HK/US tickers, yfinance-backed).
