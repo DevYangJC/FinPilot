@@ -64,11 +64,15 @@ FinPilot 是一个开源、面向企业级的**虚拟财务部门**——用多�
 
 ## 产品展示
 
-**产品演示（1:02，无旁白）：** 视频内容来自真实运行环境——真实登录、真实大模型调用、上传文档后连贯多轮问答、`/chart` 生成图表、斜杠命令管理、真实点击导航（不刷新页面）。已剪辑掉加载中的重复动画，只保留核心展示流程。*（点击封面播放 —— GitHub README 不渲染 `<video>` 标签）*
+**产品演示（1:02，无旁白）：** 视频内容来自真实运行环境——真实登录、真实大模型调用、上传文档后连贯多轮问答、`/chart` 生成图表、斜杠命令管理、真实点击导航（不刷新页面）。已剪辑掉加载中的重复动画，只保留核心展示流程。
+
+<p align="center">
+  <img src="docs/media/demo_gif.gif" alt="FinPilot 演示（动图）" width="720" />
+</p>
 
 <p align="center">
   <a href="docs/media/finpilot_demo.mp4">
-    <img src="docs/media/demo_cover.png" alt="观看 FinPilot 演示" width="720" />
+    <img src="docs/media/demo_cover.png" alt="观看完整演示" width="720" />
   </a>
 </p>
 
