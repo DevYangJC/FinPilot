@@ -66,11 +66,15 @@ FinPilot は、オープンソースのエンタープライズ向け AI 財務�
 
 ## 製品紹介
 
-**製品デモ（1:02、ナレーションなし）：** 実環境での実行記録——実際のログイン、実際のLLM呼び出し、ドキュメントアップロード後の連続Q&A、`/chart`によるチャート生成、スラッシュコマンド管理、実クリックでの画面遷移（リロードなし）。ローディング中の重複アニメーションを編集し、コアフローだけを残しています。
+**製品デモ（1:02、ナレーションなし）：** 実環境での実行記録——実際のログイン、実際のLLM呼び出し、ドキュメントアップロード後の連続Q&A、`/chart`によるチャート生成、スラッシュコマンド管理、実クリックでの画面遷移（リロードなし）。ローディング中の重複アニメーションを編集し、コアフローだけを残しています。*（サムネイルをクリックして再生 —— GitHub README は `<video>` タグを描画しません）*
 
-<video controls src="docs/media/finpilot_demo.mp4" width="100%"></video>
+<p align="center">
+  <a href="docs/media/finpilot_demo.mp4">
+    <img src="docs/media/demo_cover.png" alt="FinPilotデモを見る" width="720" />
+  </a>
+</p>
 
-<sub>[⬇ mp4をダウンロード](docs/media/finpilot_demo.mp4)（インライン再生できない場合）· [フル版デモ（3:57）](docs/media/finpilot_demo_full.mp4)</sub>
+<sub>[▶ デモを見る](docs/media/finpilot_demo.mp4) · [フル版デモ（3:57）](docs/media/finpilot_demo_full.mp4) · [⬇ mp4ダウンロード](docs/media/finpilot_demo.mp4)</sub>
 
 | ログイン | ダッシュボード |
 |:---:|:---:|
