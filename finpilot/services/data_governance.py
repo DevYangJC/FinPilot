@@ -33,3 +33,24 @@ def compute_quality(status, chunk_count, filename=""):
     if chunk_count>0: s+=min(40,chunk_count*4)
     if filename and len(filename)>3: s+=20
     return round(min(100.0,s),2)
+
+
+# ---- 细化扩展：概览统计 / 分类枚举 / 资产详情 ----
+CLASSIFICATIONS = ["public","internal","sensitive","confidential"]
+ASSET_TYPES = ["dataset","knowledge_base","chat_log","eval_set","trace"]
+
+def governance_overview(db, tenant_id="default"):
+    _ensure(db)
+    total=db.execute(text("SELECT COUNT(*) FROM data_assets WHERE tenant_id=:t"),{"t":tenant_id}).scalar() or 0
+    avg=db.execute(text("SELECT AVG(quality_score) FROM data_assets WHERE tenant_id=:t"),{"t":tenant_id}).scalar() or 0.0
+    by_type=db.execute(text("SELECT asset_type,COUNT(*) c FROM data_assets WHERE tenant_id=:t GROUP BY asset_type"),{"t":tenant_id}).fetchall()
+    by_class=db.execute(text("SELECT classification,COUNT(*) c FROM data_assets WHERE tenant_id=:t GROUP BY classification"),{"t":tenant_id}).fetchall()
+    return {"total":total,"avg_quality":round(float(avg),2),
+            "by_type":[{"asset_type":r[0],"count":r[1]} for r in by_type],
+            "by_classification":[{"classification":r[0],"count":r[1]} for r in by_class]}
+
+def get_asset(db, asset_id, tenant_id):
+    _ensure(db)
+    row=db.execute(text("SELECT id,name,asset_type,classification,tags,quality_score,source,owner,created_at FROM data_assets WHERE id=:id AND tenant_id=:t"),{"id":asset_id,"t":tenant_id}).fetchone()
+    if not row: return None
+    return {"id":row[0],"name":row[1],"asset_type":row[2],"classification":row[3],"tags":row[4],"quality_score":round(float(row[5]),2),"source":row[6] or "","owner":row[7] or "","created_at":str(row[8])}

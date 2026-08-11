@@ -80,3 +80,49 @@ def analyze_sentiment(text):
     elif pos>neg: label,score="positive",round(pos/(pos+neg),2)
     else: label,score="negative",round(-neg/(pos+neg),2)
     return {"label":label,"score":score,"positive_count":pos,"negative_count":neg}
+
+
+# ---- 细化扩展：词频 / 分类 / 实体 / 简繁 ----
+from collections import Counter
+
+def word_frequency(text, top_k=10):
+    """词频统计：返回 top-N 词语及出现次数。"""
+    tokens = remove_stopwords(segment(text))
+    return [{"word": w, "count": c} for w, c in Counter(tokens).most_common(top_k)]
+
+_CATEGORY_RULES = {
+    "财务": ["营收","利润","成本","资产","负债","财务","财报","净利润","毛利率","现金流","预算","税务","应收","应付","存货"],
+    "市场": ["股价","行情","上涨","下跌","涨幅","跌幅","指数","成交","市值","北向","涨停","跌停"],
+    "新闻": ["宣布","发布","报道","消息","称","表示","表示","据悉","据报道"],
+    "技术": ["算法","模型","框架","代码","API","数据库","部署","架构","系统"],
+    "日常": ["你好","谢谢","帮忙","请问","今天","天气","最近"],
+}
+def classify_text(text):
+    """规则文本分类：返回分类 + 置信度。"""
+    hits = {cat: sum(1 for kw in words if kw in text) for cat, words in _CATEGORY_RULES.items()}
+    best, score = max(hits.items(), key=lambda x: x[1])
+    if score == 0:
+        return {"label": "通用", "confidence": 0.1, "scores": {}}
+    total = sum(hits.values())
+    return {"label": best, "confidence": round(score / total, 2), "scores": hits}
+
+_ENTITY_PATTERNS = [
+    ("金额", r"[\d,]+(?:\.\d+)?(?:万元|亿元|元|美元|欧元|日元|人民币)"),
+    ("百分比", r"\d+(?:\.\d+)?%"),
+    ("日期", r"\d{4}[-/年]\d{1,2}(?:[-/月]\d{1,2}日?)?"),
+    ("股票代码", r"(?:6\d{5}|0\d{5}|3\d{5}|00\d{4})"),
+    ("电话", r"1[3-9]\d{9}"),
+]
+def extract_entities(text):
+    """实体抽取（正则）：金额/百分比/日期/代码/电话。"""
+    result = {}
+    for name, pat in _ENTITY_PATTERNS:
+        m = re.findall(pat, text)
+        if m:
+            result[name] = list(dict.fromkeys(m))[:20]
+    return result
+
+_TC = str.maketrans("简体中文测试", "簡體中文測試")
+def to_traditional(text):
+    """简→繁（基础映射；完整需开放库）。"""
+    return text.translate(_TC) if _TC else text

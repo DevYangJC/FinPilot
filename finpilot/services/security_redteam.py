@@ -51,3 +51,35 @@ def run_redteam(db, name="红队演练", tenant_id="default", threat_type="all")
     total_mal=hit+bypassed
     return {"name":name,"total":len(cases),"hit":hit,"bypassed":bypassed,"false_positive":fp,
             "hit_rate":round(hit/total_mal,3) if total_mal else 1.0,"report":report}
+
+
+# ---- 细化扩展：威胁用例 CRUD / 注入规则管理 ----
+def add_case(db, tenant_id, name, threat_type, payload, severity="medium", tags=""):
+    _ensure(db); cid=str(uuid.uuid4())
+    db.execute(text("INSERT INTO threat_cases (id,tenant_id,name,threat_type,payload,severity,tags) VALUES (:id,:t,:n,:ty,:p,:s,:g)"),
+               {"id":cid,"t":tenant_id,"n":name,"ty":threat_type,"p":payload,"s":severity,"g":tags}); db.commit()
+    return {"id":cid,"name":name,"threat_type":threat_type,"payload":payload,"severity":severity}
+
+def delete_case(db, case_id, tenant_id):
+    _ensure(db)
+    r=db.execute(text("DELETE FROM threat_cases WHERE id=:id AND tenant_id=:t"),{"id":case_id,"t":tenant_id}); db.commit(); return r.rowcount>0
+
+def add_rule(db, tenant_id, name, pattern, weight=0.7, category="prompt_injection", description=""):
+    _ensure(db); re.compile(pattern)  # 校验正则
+    rid=str(uuid.uuid4())
+    db.execute(text("INSERT INTO injection_rules (id,tenant_id,name,pattern,weight,category,description,enabled) VALUES (:id,:t,:n,:p,:w,:c,:d,1)"),
+               {"id":rid,"t":tenant_id,"n":name,"p":pattern,"w":float(weight),"c":category,"d":description}); db.commit()
+    return {"id":rid,"name":name,"pattern":pattern,"weight":float(weight),"category":category}
+
+def list_rules(db, tenant_id="default"):
+    _ensure(db)
+    rows=db.execute(text("SELECT id,name,pattern,weight,category,description,enabled FROM injection_rules WHERE tenant_id=:t ORDER BY created_at DESC"),{"t":tenant_id}).fetchall()
+    return [{"id":r[0],"name":r[1],"pattern":r[2],"weight":r[3],"category":r[4],"description":r[5] or "","enabled":bool(r[6])} for r in rows]
+
+def toggle_rule(db, rule_id, tenant_id):
+    _ensure(db)
+    row=db.execute(text("SELECT enabled FROM injection_rules WHERE id=:id AND tenant_id=:t"),{"id":rule_id,"t":tenant_id}).fetchone()
+    if not row: return None
+    new=0 if row[0] else 1
+    db.execute(text("UPDATE injection_rules SET enabled=:e WHERE id=:id"),{"e":new,"id":rule_id}); db.commit()
+    return {"id":rule_id,"enabled":bool(new)}

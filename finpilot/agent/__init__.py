@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+from . import general_tools as _gt  # noqa
 from . import orchestrator as _orch  # noqa
 from . import text_tools as _text  # noqa
 from . import tools as _tools  # noqa: F401  触发内置工具注册

@@ -70,3 +70,38 @@ def create_backup(db=None):
 def list_backups():
     d=backup_dir()
     return [{"name":f,"path":os.path.join(d,f),"size_bytes":os.path.getsize(os.path.join(d,f))} for f in sorted(os.listdir(d)) if f.endswith(".db")]
+
+
+# ---- 细化扩展：会话超时配置 / 用户数据导出 / 登录审计导出 ----
+def get_session_policy(db, tenant_id="default"):
+    try:
+        from finpilot.services.settings_reader import get_setting
+        idle = int(get_setting(db,"session_idle_timeout_minutes",0,tenant_id) or 0)
+    except Exception: idle = 0
+    return {"idle_timeout_minutes": idle}
+
+def set_session_policy(db, idle_minutes, tenant_id="default"):
+    from finpilot.services.settings_reader import set_setting
+    set_setting(db,"session_idle_timeout_minutes",int(idle_minutes),tenant_id)
+    return {"idle_timeout_minutes": int(idle_minutes)}
+
+def export_login_logs(db, tenant_id="default", fmt="csv"):
+    _ensure(db)
+    rows=db.execute(text("SELECT email,success,ip,user_agent,reason,created_at FROM login_logs WHERE tenant_id=:t ORDER BY created_at DESC"),{"t":tenant_id}).fetchall()
+    data=[{"email":r[0],"success":bool(r[1]),"ip":r[2] or "","user_agent":r[3] or "","reason":r[4] or "","created_at":str(r[5])} for r in rows]
+    if fmt=="json": return json.dumps(data,ensure_ascii=False,indent=2)
+    buf=io.StringIO(); w=csv.DictWriter(buf,fieldnames=["email","success","ip","user_agent","reason","created_at"]); w.writeheader(); w.writerows(data)
+    return buf.getvalue()
+
+def export_user_data(db, user_id, tenant_id="default"):
+    profile={"id":user_id}
+    try:
+        from finpilot.database.models import Conversation, LLMUsageLog
+        from sqlalchemy import func
+        convs=db.query(Conversation).filter(Conversation.user_id==user_id,Conversation.tenant_id==tenant_id).limit(100).all()
+        conv_list=[{"id":getattr(c,"id",""),"title":getattr(c,"title","")} for c in convs]
+        usage=db.query(LLMUsageLog).filter(LLMUsageLog.user_id==user_id).order_by(LLMUsageLog.created_at.desc()).limit(200).all()
+        usage_list=[{"model":r.model,"tokens_in":r.tokens_in,"tokens_out":r.tokens_out,"cost":r.cost} for r in usage]
+    except Exception:
+        conv_list, usage_list = [], []
+    return {"user": profile, "conversations": conv_list, "llm_usage": usage_list, "exported_at": datetime.now().isoformat()}

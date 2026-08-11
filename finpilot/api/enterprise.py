@@ -35,6 +35,26 @@ def get_pwd(_:dict=Depends(get_current_user),db:Session=Depends(get_db_session))
     policy=dict(raw) if isinstance(raw,dict) else {}
     return {"code":0,"message":"ok","data":{**PwdPolicy().model_dump(),**policy}}
 
+
+@router.get("/session-policy")
+def sess_policy(_:dict=Depends(get_current_user),db:Session=Depends(get_db_session)):
+    return {"code":0,"message":"ok","data":enterprise.get_session_policy(db,tenant_of(_))}
+
+@router.put("/session-policy")
+def set_sess_policy(body:dict,_:dict=Depends(require_admin),db:Session=Depends(get_db_session)):
+    idle=int(body.get("idle_timeout_minutes",0) or 0)
+    if idle<0: raise HTTPException(400,"idle_timeout_minutes 不能为负")
+    return {"code":0,"message":"ok","data":enterprise.set_session_policy(db,idle,tenant_of(_))}
+
+@router.get("/login-logs/export")
+def export_logs(fmt:str="csv",_:dict=Depends(require_admin),db:Session=Depends(get_db_session)):
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(enterprise.export_login_logs(db,tenant_of(_),fmt))
+
+@router.post("/users/me/export")
+def export_me(current_user:dict=Depends(get_current_user),db:Session=Depends(get_db_session)):
+    return {"code":0,"message":"ok","data":enterprise.export_user_data(db,str(current_user.get("user_id","")),str(current_user.get("tenant_id","default")))}
+
 @router.post("/backup")
 def backup(_:dict=Depends(require_admin)):
     data=enterprise.create_backup()
