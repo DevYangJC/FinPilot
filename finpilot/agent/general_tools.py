@@ -1,7 +1,8 @@
 """通用工具 —— 数学计算 / 单位换算 / 日期计算（通用智能体高频能力）。"""
 from __future__ import annotations
-import ast, datetime, operator, re
-from typing import Any
+import ast
+import datetime
+import re
 from .tool_registry import ToolContext, tool_registry
 
 # 安全的算术求值（限制 AST 节点）
@@ -20,7 +21,7 @@ def calculator(ctx: ToolContext, **kw):
     try: return {"expr": expr, "result": _safe_eval(expr)}
     except Exception as e: return {"error": f"表达式无效: {e}"}
 
-_UNITS = {
+_UNITS: dict[str, dict[str, float]] = {
     "length": {"m":1, "km":1000, "cm":0.01, "mm":0.001, "mi":1609.34, "ft":0.3048, "in":0.0254},
     "weight": {"kg":1, "g":0.001, "ton":1000, "lb":0.453592, "oz":0.0283495},
     "volume": {"l":1, "ml":0.001, "m3":1000, "gal":3.78541, "cup":0.24},
@@ -28,15 +29,16 @@ _UNITS = {
 }
 @tool_registry.register(name="unit_convert", description="单位换算。参数 value 数值, from_unit 原单位, to_unit 目标单位, category 类别(可省略自动识别: length/weight/volume/data)。如 '/unit_convert 1000 mb gb'。", parameters_schema={"value":"float,必填,数值","from_unit":"str,必填,原单位","to_unit":"str,必填,目标单位","category":"str,可选,length/weight/volume/data"}, tags=["tool","convert"])
 def unit_convert(ctx: ToolContext, **kw):
-    try: value = float(kw.get("value"))
+    raw_v = kw.get("value")
+    try: value = float(raw_v) if raw_v is not None else 0.0
     except (TypeError, ValueError): return {"error":"value 需为数字"}
-    fu = (kw.get("from_unit") or "").lower(); tu = (kw.get("to_unit") or "").lower()
-    cat = (kw.get("category") or "").lower()
+    fu = str(kw.get("from_unit") or "").lower(); tu = str(kw.get("to_unit") or "").lower()
+    cat = str(kw.get("category") or "").lower()
     if not cat:
         for c, units in _UNITS.items():
             if fu in units and tu in units: cat = c; break
     if not cat or cat not in _UNITS: return {"error": "无法识别单位类别（支持 length/weight/volume/data）"}
-    u = _UNITS[cat]
+    u: dict[str, float] = _UNITS[cat]
     if fu not in u or tu not in u: return {"error": f"单位不属于 {cat} 类别"}
     result = value * u[fu] / u[tu]
     return {"value": value, "from_unit": fu, "to_unit": tu, "category": cat, "result": round(result, 6)}

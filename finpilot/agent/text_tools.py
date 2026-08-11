@@ -1,6 +1,5 @@
 """文本处理 agent 工具 —— 关键词/摘要/去重/情感。"""
 from __future__ import annotations
-from typing import Any
 from .tool_registry import ToolContext, tool_registry
 
 @tool_registry.register(name="extract_keywords", description="从文本提取关键词(top-N带权重)。参数 text 原文, top_k 数量(默认5), method tfidf|textrank。", parameters_schema={"text":"str,必填,待提取文本","top_k":"int,可选,默认5","method":"str,可选,tfidf|textrank"}, tags=["text","nlp"])

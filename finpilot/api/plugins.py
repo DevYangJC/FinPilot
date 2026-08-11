@@ -1,9 +1,8 @@
 """插件管理 API。"""
 from __future__ import annotations
-from typing import Any
 from fastapi import APIRouter, Depends
 from finpilot.api.deps import require_admin
-from finpilot.plugins import default_plugin_dir, load_plugins, PluginInfo
+from finpilot.plugins import default_plugin_dir, load_plugins
 
 router=APIRouter(prefix="/plugins",tags=["Plugins"])
 

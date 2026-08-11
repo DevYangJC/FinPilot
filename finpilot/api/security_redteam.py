@@ -1,7 +1,6 @@
 """AI 安全红队 API。"""
 from __future__ import annotations
-from typing import Any
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from finpilot.api.deps import get_db_session, require_admin, tenant_of

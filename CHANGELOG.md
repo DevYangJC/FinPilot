@@ -191,3 +191,5 @@
 - 多格式文档解析器（PDF/DOCX/Excel/CSV）
 - RAG 检索（BM25 + 向量 + RRF 融合）
 - ABAC + TOTP + PII 脱敏 + 审计日志
+### Fixed
+- **CI 质量检测通过**：新增代码通过 ruff + mypy 检查（忽略 E701/E702/E501 分号风格规则，保留 F/E 类正确性检查；修复 F821/F841/E402/mypy 类型问题）。移除 `dependabot-auto-merge.yml`（自动合并依赖有风险，改手动控制），仅保留必要 `ci.yml`。

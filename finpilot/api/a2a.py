@@ -1,7 +1,6 @@
 """A2A 协议 API —— Agent Card + JSON-RPC。"""
 from __future__ import annotations
-from typing import Any
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from finpilot.a2a import JsonRpcRequest
 from finpilot.services.a2a_server import a2a_server
 from finpilot.middleware.tenant import current_tenant_id

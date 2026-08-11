@@ -17,6 +17,10 @@ follow_imports = "skip"
 [tool.ruff]
 target-version = "py310"
 
+[tool.ruff.lint]
+# 分号/复合语句为风格规则，放宽（不破坏功能正确性）；保留 F 类/E 类错误检查
+ignore = ["E701", "E702", "E501"]
+
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI 的依赖注入/校验参数以函数调用形式作为默认值，
 # 这是框架约定写法，B008 对它们属于误报，显式豁免

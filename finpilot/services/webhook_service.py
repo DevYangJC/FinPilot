@@ -1,7 +1,10 @@
 """Webhook 触发 —— 外部事件通过 HTTP 触发 agent 执行（通用智能体能力）。"""
 from __future__ import annotations
-import json, logging, secrets, threading, uuid
-from typing import Any, Optional
+import json
+import logging
+import secrets
+import threading
+import uuid
 import requests
 from sqlalchemy import text
 

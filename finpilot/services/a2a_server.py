@@ -1,7 +1,8 @@
 """A2A 服务器 —— 处理 tasks/send|get|cancel。"""
 from __future__ import annotations
-import logging, threading, uuid
-from typing import Any, Optional
+import logging
+import threading
+import uuid
 from finpilot.a2a import A2ATask, JsonRpcRequest, JsonRpcResponse, rpc_error
 
 logger=logging.getLogger(__name__)

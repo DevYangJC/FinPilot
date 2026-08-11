@@ -1,8 +1,12 @@
 """企业级治理 —— 登录审计/成本分摊/密码策略/备份/数据导出（通用平台能力）。"""
 from __future__ import annotations
-import csv, io, json, logging, os, shutil
+import csv
+import io
+import json
+import logging
+import os
+import shutil
 from datetime import datetime
-from typing import Any, Optional
 from sqlalchemy import text
 
 logger=logging.getLogger(__name__)
@@ -97,7 +101,6 @@ def export_user_data(db, user_id, tenant_id="default"):
     profile={"id":user_id}
     try:
         from finpilot.database.models import Conversation, LLMUsageLog
-        from sqlalchemy import func
         convs=db.query(Conversation).filter(Conversation.user_id==user_id,Conversation.tenant_id==tenant_id).limit(100).all()
         conv_list=[{"id":getattr(c,"id",""),"title":getattr(c,"title","")} for c in convs]
         usage=db.query(LLMUsageLog).filter(LLMUsageLog.user_id==user_id).order_by(LLMUsageLog.created_at.desc()).limit(200).all()

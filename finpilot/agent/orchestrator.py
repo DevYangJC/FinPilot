@@ -4,8 +4,8 @@
 subagent 同时提供 dispatch_subagent 工具，供 ReAct 主 agent 派生子任务。
 """
 from __future__ import annotations
-import json, uuid
-from typing import Any, Optional
+import json
+import uuid
 
 from .tool_registry import ToolContext, tool_registry
 
@@ -74,7 +74,6 @@ def run_supervisor(question, db=None, tenant_id="default", user_id=None, history
     if wname is None:
         answer=_run_subtask(question,db,tenant_id,user_id,history)
     else:
-        worker=next(w for w in _WORKERS if w["name"]==wname)
         answer=_run_subtask(question,db,tenant_id,user_id,history)
         trace.append({"event":"worker_done","worker":wname})
     return {"answer":answer,"intent":"supervisor","confidence":0.0,"steps":trace,

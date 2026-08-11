@@ -1,6 +1,6 @@
 """企业级治理 API。"""
 from __future__ import annotations
-from typing import Any, Optional
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -11,7 +11,7 @@ router=APIRouter(prefix="/enterprise",tags=["Enterprise"])
 
 @router.get("/login-logs")
 def login_logs(page:int=Query(1),page_size:int=Query(50),email:str="",success:Optional[str]=None,_:dict=Depends(require_admin),db:Session=Depends(get_db_session)):
-    ok=None if success in (None,"") else success.lower() in ("1","true","yes")
+    ok=None if success in (None,"") else str(success).lower() in ("1","true","yes")
     return {"code":0,"message":"ok","data":enterprise.list_login_logs(db,tenant_of(_),page,page_size,email,ok)}
 
 @router.get("/cost-allocation")
@@ -33,7 +33,7 @@ def get_pwd(_:dict=Depends(get_current_user),db:Session=Depends(get_db_session))
     from finpilot.services.settings_reader import get_setting
     raw=get_setting(db,"password_policy",None,"default")
     policy=dict(raw) if isinstance(raw,dict) else {}
-    return {"code":0,"message":"ok","data":{**PwdPolicy().model_dump(),**policy}}
+    return {"code":0,"message":"ok","data":{**PwdPolicy(min_length=8).model_dump(),**policy}}
 
 
 @router.get("/session-policy")

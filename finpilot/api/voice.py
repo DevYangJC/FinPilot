@@ -1,6 +1,5 @@
 """语音链路 API。"""
 from __future__ import annotations
-from typing import Any
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from finpilot.api.deps import get_current_user
 from finpilot.services import voice

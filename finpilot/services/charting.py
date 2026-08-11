@@ -1,7 +1,8 @@
 """图表生成服务 —— 对话中用数据生成图表（base64 PNG）。"""
 from __future__ import annotations
-import base64, io, logging
-from typing import Any
+import base64
+import io
+import logging
 
 logger = logging.getLogger(__name__)
 CHART_TYPES = ("line", "bar", "pie", "scatter", "area")

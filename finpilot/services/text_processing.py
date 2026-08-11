@@ -1,7 +1,8 @@
 """文本处理算法层 —— 分词/关键词/摘要/去重/情感（通用智能体能力）。"""
 from __future__ import annotations
-import hashlib, html, re
-from typing import Any, Optional
+import hashlib
+import html
+import re
 
 _STOPWORDS = set("的了在是和有就不都一个上也很到说要去你会着没有看好多自己么吧啊呢这那它她他我们你们他们这个那个什么怎么怎样公司企业财务数据报告分析分析显示显示根据我们请问一下帮帮忙可以可能应该需要如果那么而且并且但是所以因为对于关于以及或者已经正在当前情况结果结论".split())
 _ZERO = re.compile(r"[\u200b\u200c\u200d\ufeff\u2060]")
@@ -83,10 +84,10 @@ def analyze_sentiment(text):
 
 
 # ---- 细化扩展：词频 / 分类 / 实体 / 简繁 ----
-from collections import Counter
 
 def word_frequency(text, top_k=10):
     """词频统计：返回 top-N 词语及出现次数。"""
+    from collections import Counter
     tokens = remove_stopwords(segment(text))
     return [{"word": w, "count": c} for w, c in Counter(tokens).most_common(top_k)]
 

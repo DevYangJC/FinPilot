@@ -1,7 +1,7 @@
 """数据治理 —— 数据资产目录 + 质量评分（通用数据能力）。"""
 from __future__ import annotations
-import logging, uuid
-from typing import Any, Optional
+import logging
+import uuid
 from sqlalchemy import text
 
 logger=logging.getLogger(__name__)

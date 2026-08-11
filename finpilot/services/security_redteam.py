@@ -1,7 +1,8 @@
 """AI 安全红队 —— 威胁用例库 + 注入检测 + 红队演练（通用安全能力）。"""
 from __future__ import annotations
-import json, logging, re, uuid
-from typing import Any, Optional
+import logging
+import re
+import uuid
 from sqlalchemy import text
 
 logger=logging.getLogger(__name__)

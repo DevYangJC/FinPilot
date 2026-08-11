@@ -1,7 +1,8 @@
 """语音链路 —— ASR 语音转文本 + TTS 文本转语音（通用多模态能力）。"""
 from __future__ import annotations
-import base64, logging, os
-from typing import Any
+import base64
+import logging
+import os
 import requests
 
 logger=logging.getLogger(__name__)
