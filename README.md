@@ -8,17 +8,21 @@
 
 **AI-Powered Financial Analysis Platform**
 
+[![GitHub stars](https://img.shields.io/github/stars/weed33834/FinPilot?style=flat-square&logo=github&color=1E5BFF)](https://github.com/weed33834/FinPilot/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-1E5BFF.svg?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%20–%203.13-3776AB.svg?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-1.x-1C3C3C.svg?style=flat-square)](https://github.com/langchain-ai/langgraph)
+[![CI](https://img.shields.io/github/actions/workflow/status/weed33834/FinPilot/ci.yml?style=flat-square&label=CI)](https://github.com/weed33834/FinPilot/actions)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-1E5BFF.svg?style=flat-square)](CONTRIBUTING.md)
 
 **Your virtual finance department — bookkeeping, budgeting, treasury, tax, reporting and audit, in one conversation with your boss.**
 
-[Quick Start](#quick-start) · [Core Capabilities](#core-capabilities) · [Product Showcase](#product-showcase) · [Key Differentiators](#key-differentiators) · [Technology Stack](#technology-stack) · [Roadmap](#roadmap) · [Contributing](#contributing)
+> ⭐ **Like FinPilot? Star us on GitHub** to support the project and stay tuned for updates!
+
+[Quick Start](#quick-start) · [Core Capabilities](#core-capabilities) · [Product Showcase](#product-showcase) · [Key Differentiators](#key-differentiators) · [Technology Stack](#technology-stack) · [FAQ](docs/FAQ.md) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 </div>
 

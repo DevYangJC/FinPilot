@@ -8,14 +8,20 @@
 
 **オープンソースのエンタープライズ向け AI 財務分析プラットフォーム**
 
+[![GitHub stars](https://img.shields.io/github/stars/weed33834/FinPilot?style=flat-square&logo=github&color=1E5BFF)](https://github.com/weed33834/FinPilot/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-1E5BFF.svg?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%20–%203.13-3776AB.svg?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-1.x-1C3C3C.svg?style=flat-square)](https://github.com/langchain-ai/langgraph)
+[![CI](https://img.shields.io/github/actions/workflow/status/weed33834/FinPilot/ci.yml?style=flat-square&label=CI)](https://github.com/weed33834/FinPilot/actions)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-1E5BFF.svg?style=flat-square)](CONTRIBUTING.md)
 
 **財務データを自然言語で照会。計算され、追跡可能で、監査可能な結果を。**
+
+> ⭐ **FinPilot を気に入っていただけたら GitHub で Star をお願いします！**
+
+[クイックスタート](#クイックスタート) · [コア機能](#コア機能) · [製品紹介](#製品紹介) · [主要な差別化](#主要な差別化) · [技術スタック](#技術スタック) · [FAQ](docs/FAQ.md) · [ロードマップ](#ロードマップ) · [コントリビュート](#コントリビュート)
 
 [クイックスタート](#クイックスタート) · [コア機能](#コア機能) · [製品紹介](#製品紹介) · [主な差別化要因](#主な差別化要因) · [技術スタック](#技術スタック) · [ロードマップ](#ロードマップ) · [コントリビュート](#コントリビュート)
 

@@ -8,16 +8,20 @@
 
 **面向老板的开源虚拟财务部门**
 
+[![GitHub stars](https://img.shields.io/github/stars/weed33834/FinPilot?style=flat-square&logo=github&color=1E5BFF)](https://github.com/weed33834/FinPilot/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-1E5BFF.svg?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%20–%203.13-3776AB.svg?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-1.x-1C3C3C.svg?style=flat-square)](https://github.com/langchain-ai/langgraph)
+[![CI](https://img.shields.io/github/actions/workflow/status/weed33834/FinPilot/ci.yml?style=flat-square&label=CI)](https://github.com/weed33834/FinPilot/actions)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-1E5BFF.svg?style=flat-square)](CONTRIBUTING.md)
 
 **记账、预算、资金、税务、报表、审计，一次对话全部搞定 —— 你的虚拟财务部门。**
 
-[快速开始](#快速开始) · [核心能力](#核心能力) · [产品展示](#产品展示) · [核心优势](#核心优势) · [技术栈](#技术栈) · [路线图](#路线图) · [贡献指南](#贡献指南)
+> ⭐ **喜欢 FinPilot？在 GitHub 给我们点个 Star**，支持项目持续发展并第一时间获取更新！
+
+[快速开始](#快速开始) · [核心能力](#核心能力) · [产品展示](#产品展示) · [核心优势](#核心优势) · [技术栈](#技术栈) · [FAQ](docs/FAQ.md) · [路线图](#路线图) · [贡献指南](#贡献指南)
 
 </div>
 
