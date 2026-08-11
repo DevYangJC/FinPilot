@@ -49,4 +49,11 @@ def build_app() -> FastAPI:
     except Exception as exc:  # noqa: BLE001
         logger.warning("health_router 加载失败: %s", exc)
 
+    # A2A 协议端点：挂载在 app 根路径（/.well-known/agent-card + /a2a）
+    try:
+        from finpilot.api.a2a import router as a2a_router
+        app.include_router(a2a_router)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("a2a_router 加载失败: %s", exc)
+
     return app

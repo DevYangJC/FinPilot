@@ -17,6 +17,9 @@
 ### Added
 - **通用智能体能力补强（第二批）**：插件系统（目录扫描+工具热加载）、Webhook 触发（外部事件驱动 agent 执行）、企业治理（登录审计/成本分摊/密码策略/数据库备份）。
 
+### Added
+- **通用智能体能力补强（第三批）**：A2A 协议（Agent Card + JSON-RPC tasks/send|get|cancel）、语音链路（ASR/TTS）、AI 安全红队（威胁用例库 + 注入检测演练）、数据治理（资产目录 + 质量评分）。
+
 ### Fixed
 - **Redis 运行期故障加固**：`core/session.py` 的 `_check_redis()` 改为真实端口探测，并包裹 `get/create` 的 Redis 操作，运行期故障自动降级到 SQLite，避免管理端点 500。
 
