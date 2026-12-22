@@ -67,7 +67,7 @@ python-pptx>=0.6.21
 pyyaml>=6.0.3
 structlog>=24.1.0
 prometheus-fastapi-instrumentator>=7.0.0
-nest-asyncio>=1.5.0,<2.0.0
+nest-asyncio>=1.6.0,<2.0.0
 typing_extensions>=4.9.0
 
 # ── MCP (Model Context Protocol) client ──
